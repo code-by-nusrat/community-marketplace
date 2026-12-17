@@ -181,7 +181,7 @@ export function HeroSlider() {
                       className="absolute inset-0 bg-linear-to-r from-[#03161D] via-[#03161D]/80 to-[#03161D]/40"
                     />
 
-                    <div className="relative mx-auto w-full max-w-[95rem] px-6 md:px-28 min-[1720px]:px-8">
+                    <div className="relative mx-auto w-full max-w-380 px-6 md:px-28 min-[1720px]:px-8">
                       <motion.div
                         className="max-w-4xl"
                         variants={stagger}

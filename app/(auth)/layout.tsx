@@ -1,4 +1,4 @@
-import { Navbar } from "@/components/Navbar";
+import { Navbar } from "@/components/site/Navbar";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (

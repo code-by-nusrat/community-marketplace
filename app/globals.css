@@ -3,8 +3,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -131,4 +129,13 @@ body {
   html {
     @apply font-sans;
   }
+}
+html { scroll-behavior: smooth; }
+@keyframes swing { 0%,100% { transform: rotate(-2.5deg) } 50% { transform: rotate(2.5deg) } }
+@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+.cat-swing { animation: swing 5s ease-in-out infinite; transform-origin: 50% 0 }
+.cat-swing:hover { animation-play-state: paused }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  .cat-swing { animation: none }
 }

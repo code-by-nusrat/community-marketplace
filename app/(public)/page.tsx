@@ -1,6 +1,19 @@
-import { HeroSlider } from "@/components/Hero";
+import { HeroSlider } from "@/components/site/Hero";
+import { HowItWorks } from "./how-it-works/page";
+import { PopularCategories } from "./categories/page";
+import { WhyChoose } from "./Choose.tsx/page";
+import { Testimonials } from "./sell/page";
+import { SellCTA } from "./SellCTA/page";
 
 
 export default function HomePage() {
-  return <HeroSlider />;
+  return (
+    <>
+  <HeroSlider />
+  <HowItWorks></HowItWorks>
+  <PopularCategories></PopularCategories>
+  <WhyChoose></WhyChoose>
+  <Testimonials></Testimonials>
+  <SellCTA></SellCTA>
+  </>);
 }
