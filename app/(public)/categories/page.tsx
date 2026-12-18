@@ -82,3 +82,5 @@ export function PopularCategories() {
     </section>
   )
 }
+export default PopularCategories;
+

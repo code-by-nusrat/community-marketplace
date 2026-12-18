@@ -58,3 +58,5 @@ export function WhyChoose() {
     </section>
   )
 }
+export default WhyChoose;
+

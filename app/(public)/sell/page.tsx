@@ -172,3 +172,5 @@ export function SellCTA() {
     </section>
   )
 }
+export default Testimonials;
+
