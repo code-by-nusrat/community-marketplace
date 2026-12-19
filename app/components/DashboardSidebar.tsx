@@ -219,7 +219,7 @@ export function DashboardSidebar() {
                                                     "data-[active=true]:hover:bg-[#48CAE4] data-[active=true]:hover:text-[#00171F]"
                                                 )}
                                             >
-                                                <Icon className="h-[18px] w-[18px]" />
+                                                <Icon className="h-4.5 w-4.5" />
                                                 <span>{item.title}</span>
                                             </SidebarMenuButton>
                                         </SidebarMenuItem>

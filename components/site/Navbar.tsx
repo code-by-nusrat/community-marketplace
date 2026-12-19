@@ -3,7 +3,17 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { LayoutDashboard, LogOut, Menu, Search, Store, Tag } from "lucide-react"
+import {
+  LayoutDashboard,
+  LogOut,
+  type LucideIcon,
+  Menu,
+  Package,
+  Search,
+  ShoppingBag,
+  Tag,
+  UserCog,
+} from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -30,6 +40,29 @@ type NavUser = {
   email: string
   image?: string | null
   role?: string
+  sellerStatus?: string
+}
+
+type MenuLink = { label: string; href: string; icon: LucideIcon }
+
+// Links in the profile menu, depending on the role
+function getMenuLinks(user: NavUser): MenuLink[] {
+  const role = user.role === "admin" || user.role === "seller" ? user.role : "user"
+  const base = `/dashboard/${role}`
+  const items: MenuLink[] = [{ label: "Dashboard", href: base, icon: LayoutDashboard }]
+
+  // Only approved sellers have listings
+  if (role === "seller" && user.sellerStatus === "approved") {
+    items.push({ label: "My Listings", href: `${base}/listings`, icon: Package })
+  }
+  if (role === "user") {
+    items.push({ label: "My Orders", href: `${base}/orders`, icon: ShoppingBag })
+  }
+  if (role === "seller") {
+    items.push({ label: "My Orders", href: `${base}/purchases`, icon: ShoppingBag })
+  }
+  items.push({ label: "Profile Settings", href: `${base}/profile`, icon: UserCog })
+  return items
 }
 
 function Logo() {
@@ -175,19 +208,17 @@ function UserMenu({
             </div>
           </div>
           <div className="my-1 border-t" />
-          <Link href="/account" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
-            <LayoutDashboard className="size-4" aria-hidden /> My account
-          </Link>
-          {user.role !== "seller" && user.role !== "admin" && (
+          {getMenuLinks(user).map((item) => (
             <Link
-              href="/become-a-seller"
+              key={item.label}
+              href={item.href}
               role="menuitem"
               onClick={() => setOpen(false)}
               className={itemClass}
             >
-              <Store className="size-4" aria-hidden /> Become a seller
+              <item.icon className="size-4" aria-hidden /> {item.label}
             </Link>
-          )}
+          ))}
           <button
             type="button"
             role="menuitem"
@@ -196,7 +227,7 @@ function UserMenu({
             className={cn(itemClass, "cursor-pointer disabled:opacity-60")}
           >
             <LogOut className="size-4" aria-hidden />
-            {signingOut ? "Signing out..." : "Sign out"}
+            {signingOut ? "Logging out..." : "Logout"}
           </button>
         </div>
       )}
@@ -306,22 +337,16 @@ export function Navbar({
                         <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                       </div>
                     </div>
-                    <Link
-                      href="/account"
-                      onClick={() => setOpen(false)}
-                      className={cn(buttonVariants({ variant: "outline" }), "rounded-full")}
-                    >
-                      My account
-                    </Link>
-                    {user.role !== "seller" && user.role !== "admin" && (
+                    {getMenuLinks(user).map((item) => (
                       <Link
-                        href="/become-a-seller"
+                        key={item.label}
+                        href={item.href}
                         onClick={() => setOpen(false)}
                         className={cn(buttonVariants({ variant: "outline" }), "rounded-full")}
                       >
-                        Become a seller
+                        <item.icon className="size-4" aria-hidden /> {item.label}
                       </Link>
-                    )}
+                    ))}
                     <button
                       type="button"
                       onClick={handleSignOut}
@@ -331,7 +356,7 @@ export function Navbar({
                         "cursor-pointer rounded-full bg-[#48CAE4] font-semibold text-white hover:bg-gray-400 disabled:opacity-60"
                       )}
                     >
-                      {signingOut ? "Signing out..." : "Sign out"}
+                      {signingOut ? "Logging out..." : "Logout"}
                     </button>
                   </>
                 ) : (
