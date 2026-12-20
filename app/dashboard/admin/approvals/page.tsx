@@ -12,12 +12,25 @@ export default function AdminApprovalsPage() {
   const [items, setItems] = useState<SellerApplication[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = () => {
-    setLoading(true);
-    adminApi.applications().then((d) => setItems(d.applications)).catch((e) => toast.error(e instanceof Error ? e.message : "Failed to load.")).finally(() => setLoading(false));
-  };
+  const load = () =>
+    new Promise<void>((resolve) => {
+      queueMicrotask(async () => {
+        setLoading(true);
+        try {
+          const data = await adminApi.applications();
+          setItems(data.applications);
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "Failed to load.");
+        } finally {
+          setLoading(false);
+          resolve();
+        }
+      });
+    });
 
-  useEffect(load, []);
+  useEffect(() => {
+    void load();
+  }, []);
 
   const act = async (id: string, decision: "approved" | "rejected") => {
     try {

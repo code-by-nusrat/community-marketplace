@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { FaGoogle } from "react-icons/fa6";
+import { toast } from "react-toastify";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ function LoginForm() {
   const nextPath = safeNextPath(searchParams.get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(
     oauthError ? "Google sign-in failed. Please try again or use email and password." : null,
   );
@@ -56,6 +58,7 @@ function LoginForm() {
         return;
       }
 
+      toast.success("Logged in successfully. Welcome back!");
       router.push(nextPath);
       router.refresh();
     } catch (err) {
@@ -98,7 +101,28 @@ function LoginForm() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
-          <Input id="password" name="password" type="password" autoComplete="current-password" placeholder="Your password" className="h-12 rounded-xl focus-visible:border-[#48CAE4] focus-visible:ring-[#48CAE4]/40" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <div className="relative">
+            <Input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Your password"
+              className="h-12 rounded-xl pr-12 focus-visible:border-[#48CAE4] focus-visible:ring-[#48CAE4]/40"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              className="absolute top-1/2 right-3 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-[#48CAE4]/15 hover:text-[#0E7C99] focus-visible:ring-2 focus-visible:ring-[#48CAE4] focus-visible:outline-none"
+            >
+              {showPassword ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+            </button>
+          </div>
         </div>
 
         {error && (

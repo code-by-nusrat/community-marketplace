@@ -28,6 +28,7 @@ export type Order = {
   listingTitle: string;
   listingImage?: string;
   sellerName?: string;
+  buyerName?: string;
   timeline: OrderTimelineEntry[];
   createdAt: string;
   updatedAt: string;
@@ -90,6 +91,8 @@ export type SellerApplication = {
   businessName: string;
   description: string;
   documentUrl: string;
+  userName?: string;
+  userEmail?: string;
   reviewNote?: string;
   reviewedBy?: string;
   reviewedAt?: string;
@@ -207,12 +210,27 @@ export type AdminUser = {
   totalSpent?: number;
 };
 
+export type AdminUserDetails = {
+  user: AdminUser;
+  orders: Order[];
+  applications: SellerApplication[];
+};
+
+export type AdminSellerDetails = {
+  user: AdminUser;
+  listings: Listing[];
+  sales: Order[];
+  application: SellerApplication | null;
+};
+
 export type AdminAnalytics = {
   summary: {
     totalUsers: number;
     totalSellers: number;
     pendingSellers: number;
     approvedSellers: number;
+    rejectedSellers?: number;
+    suspendedSellers?: number;
     totalListings: number;
     activeListings: number;
     pendingListings: number;
@@ -336,8 +354,12 @@ export const adminApi = {
     }),
   userOrders: (id: string) =>
     apiFetch<{ orders: Order[] }>(`/admin/users/${encodeURIComponent(id)}/orders`),
+  userDetail: (id: string) =>
+    apiFetch<AdminUserDetails>(`/admin/users/${encodeURIComponent(id)}`),
   sellers: (params?: Record<string, QueryValue>) =>
     apiFetch<{ sellers: AdminUser[]; meta: PaginationMeta }>(`/admin/sellers${buildQuery(params)}`),
+  sellerDetail: (id: string) =>
+    apiFetch<AdminSellerDetails>(`/admin/sellers/${encodeURIComponent(id)}/details`),
   applications: (params?: Record<string, QueryValue>) =>
     apiFetch<{ applications: SellerApplication[] }>(`/seller-applications${buildQuery(params)}`),
   reviewApplication: (
@@ -388,7 +410,7 @@ export const adminApi = {
     }),
   transactions: () => apiFetch<{ payments: Payment[] }>("/admin/transactions"),
   deleteListing: (id: string) =>
-    apiFetch<{ message: string }>(`/listings/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    apiFetch<{ message: string }>(`/admin/listings/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 
 export const dashboardApi = {

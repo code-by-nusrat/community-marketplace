@@ -9,7 +9,7 @@ export type MonthlyPoint = {
 
 export type AdminOverview = {
   users: { total: number; buyers: number; banned: number };
-  sellers: { total: number; pending: number; approved: number; rejected: number };
+  sellers: { total: number; pending: number; approved: number; rejected: number; suspended?: number };
   listings: { total: number; active: number; pending: number; sold: number; rejected: number };
   orders: { total: number; byStatus: Record<string, number> };
   revenue: { total: number; paidPayments: number };
