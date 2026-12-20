@@ -37,14 +37,14 @@ export function FeaturedListings() {
             <p className="mt-3 text-lg text-slate-500">Real products from approved community sellers.</p>
           </div>
           <Link href="/listings" className="inline-flex items-center gap-2 font-semibold text-[#0E7C99] hover:underline">
-            Browse all <ArrowRight className="size-[18px]" />
+            Browse all <ArrowRight className="size-4.5" />
           </Link>
         </div>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => (
             <Card key={item._id} className="group overflow-hidden rounded-2xl border-[#E0E9EC] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-              <div className="aspect-[4/3] overflow-hidden bg-[#EEF6F8]">
+              <div className="aspect-4/3 overflow-hidden bg-[#EEF6F8]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={item.images[0] || "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=900&q=80"} alt={item.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
               </div>
@@ -62,7 +62,11 @@ export function FeaturedListings() {
                     <p className="text-xl font-extrabold text-[#00252D]">{formatMoney(item.price)}</p>
                     <p className="mt-1 flex items-center gap-1 text-xs text-slate-500"><MapPin className="h-3.5 w-3.5" />{item.location}</p>
                   </div>
-                  <Button render={<Link href={`/listings/${item._id}`} />} size="sm" className="rounded-xl bg-[#002F39] text-white hover:bg-[#004653]">View</Button>
+                  <Button
+                   nativeButton={false}
+                  render={<Link href={`/listings/${item._id}`} />}>
+                  View Details
+                 </Button>
                 </div>
               </CardContent>
             </Card>

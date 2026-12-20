@@ -171,9 +171,13 @@ export default function OrderDetailsPage() {
           </h1>
           <p className="mt-2 text-sm text-slate-500">Everything about this purchase, from placement to delivery.</p>
         </div>
-        <Button render={<Link href="/dashboard/user/orders" />} variant="outline" className="h-11 rounded-xl border-[#B9E8F0] text-[#087F98] hover:bg-[#EAF9FC]">
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back to orders
-        </Button>
+       <Link
+  href="/dashboard/user/orders"
+  className="inline-flex h-11 items-center justify-center rounded-xl border border-[#B9E8F0] px-4 text-sm font-medium text-[#087F98] hover:bg-[#EAF9FC]"
+>
+  <ArrowLeft className="mr-2 h-4 w-4" />
+  Back to orders
+</Link>
       </div>
 
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
@@ -271,9 +275,13 @@ export default function OrderDetailsPage() {
                     </Button>
                   )}
                   {order.status === "delivered" && (
-                    <Button render={<Link href={`/dashboard/user/reviews?orderId=${order._id}`} />} className="h-11 rounded-xl bg-[#E8F9FC] text-[#087F98] hover:bg-[#D5F2F8]">
-                      <Star className="mr-2 h-4 w-4" /> Leave a Review
-                    </Button>
+                   <Link
+  href={`/dashboard/user/reviews?orderId=${order._id}`}
+  className="inline-flex h-11 items-center justify-center rounded-xl bg-[#E8F9FC] px-4 text-sm font-medium text-[#087F98] hover:bg-[#D5F2F8]"
+>
+  <Star className="mr-2 h-4 w-4" />
+  Leave a Review
+</Link>
                   )}
                   {order.paymentStatus === "paid" && (
                     <Button variant="outline" onClick={() => void handleReceipt()} disabled={busy} className="h-11 rounded-xl border-[#B9E8F0] text-[#087F98] hover:bg-[#EAF9FC]">

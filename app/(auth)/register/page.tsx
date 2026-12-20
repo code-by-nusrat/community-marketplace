@@ -48,12 +48,33 @@ function validatePassword(value: string) {
   return undefined;
 }
 
-function readFileAsDataUrl(file: File): Promise<string> {
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_RAW_BYTES = 15 * 1024 * 1024; // refuse absurdly large files
+const AVATAR_SIZE = 256;
+
+// Center-crops to a square, shrinks to 256x256, and returns a small WebP data URL.
+function readImageAsAvatar(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("Could not read the selected image."));
-    reader.readAsDataURL(file);
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = AVATAR_SIZE;
+      canvas.height = AVATAR_SIZE;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("Could not process the selected image."));
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+      resolve(canvas.toDataURL("image/webp", 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Could not read the selected image."));
+    };
+    img.src = url;
   });
 }
 
@@ -90,20 +111,20 @@ export default function RegisterPage() {
       setFieldError("image", undefined);
       return;
     }
-    if (!file.type.startsWith("image/")) {
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
       setImageDataUrl("");
-      setFieldError("image", "Profile image must be an image file (JPG, PNG, WebP...).");
+      setFieldError("image", "Use a JPG, PNG or WebP image.");
       event.target.value = "";
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
+    if (file.size > MAX_RAW_BYTES) {
       setImageDataUrl("");
-      setFieldError("image", "Profile image must be 2 MB or smaller.");
+      setFieldError("image", "Image is too large. Choose one under 15 MB.");
       event.target.value = "";
       return;
     }
     try {
-      setImageDataUrl(await readFileAsDataUrl(file));
+      setImageDataUrl(await readImageAsAvatar(file));
       setFieldError("image", undefined);
     } catch (err) {
       setImageDataUrl("");
@@ -297,7 +318,7 @@ export default function RegisterPage() {
             id="image"
             name="image"
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             aria-invalid={!!fieldErrors.image}
             aria-describedby={fieldErrors.image ? "image-error" : undefined}
             className={`h-12 cursor-pointer rounded-xl border-dashed border-[#48CAE4] py-2.5 file:mr-3 ${fieldErrors.image ? invalidClass : ""}`}

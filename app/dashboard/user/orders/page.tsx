@@ -233,14 +233,12 @@ export default function MyOrdersPage() {
                       <td className="px-5 py-4 text-xs text-slate-500">{formatDate(order.createdAt)}</td>
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            render={<Link href={`/dashboard/user/orders/${order._id}`} />}
-                            variant="outline"
-                            size="sm"
-                            className="h-8 rounded-lg border-[#B9E8F0] text-[#087F98]"
-                          >
-                            <Eye className="mr-1 h-3.5 w-3.5" /> Details
-                          </Button>
+                          <Link
+  href={`/dashboard/user/orders/${order._id}`}
+  className="inline-flex h-8 items-center justify-center rounded-lg border border-[#B9E8F0] px-3 text-sm font-medium text-[#087F98] hover:bg-[#EAF9FC]"
+>
+  <Eye className="mr-1 h-3.5 w-3.5" /> Details
+</Link>
                           {order.paymentStatus === "unpaid" && order.status === "pending" && (
                             <Button
                               size="sm"
@@ -263,12 +261,12 @@ export default function MyOrdersPage() {
                           )}
                           {order.status === "delivered" && (
                             <Button
-                              render={<Link href={`/dashboard/user/reviews?orderId=${order._id}`} />}
-                              size="sm"
-                              className="h-8 rounded-lg bg-[#E8F9FC] text-[#087F98] hover:bg-[#D5F2F8]"
-                            >
-                              <Star className="mr-1 h-3.5 w-3.5" /> Review
-                            </Button>
+  render={<Link href={`/dashboard/user/reviews?orderId=${order._id}`} />}
+  size="sm"
+  className="h-8 rounded-lg bg-[#E8F9FC] text-[#087F98] hover:bg-[#D5F2F8]"
+>
+  <Star className="mr-1 h-3.5 w-3.5" /> Review
+</Button>
                           )}
                           {order.paymentStatus === "paid" && (
                             <Button

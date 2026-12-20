@@ -139,13 +139,13 @@ function ReviewsWorkspace({ orderId }: { orderId: string }) {
             Reviews help other buyers shop with confidence.
           </p>
         </div>
-        <Button
-          render={<Link href="/dashboard/user/orders" />}
-          variant="outline"
-          className="h-11 rounded-xl border-[#B9E8F0] text-[#087F98] hover:bg-[#EAF9FC]"
-        >
-          Browse delivered orders <ArrowRight className="ml-2 h-4 w-4" />
-        </Button>
+       <Link
+  href="/dashboard/user/orders"
+  className="inline-flex h-11 items-center justify-center rounded-xl border border-[#B9E8F0] px-4 text-sm font-medium text-[#087F98] hover:bg-[#EAF9FC]"
+>
+  Browse delivered orders
+  <ArrowRight className="ml-2 h-4 w-4" />
+</Link>
       </div>
 
       {error && (
@@ -215,14 +215,12 @@ function ReviewsWorkspace({ orderId }: { orderId: string }) {
                 <p className="mt-1 text-xs text-slate-500">
                   Choose “Review” on a delivered order in My Orders.
                 </p>
-                <Button
-                  render={<Link href="/dashboard/user/orders" />}
-                  variant="outline"
-                  size="sm"
-                  className="mt-5 border-[#B9E8F0] text-[#087F98] hover:bg-[#EAF9FC]"
-                >
-                  Go to My Orders
-                </Button>
+                <Link
+  href="/dashboard/user/orders"
+  className="mt-5 inline-flex h-9 items-center justify-center rounded-md border border-[#B9E8F0] px-3 text-sm font-medium text-[#087F98] hover:bg-[#EAF9FC]"
+>
+  Go to My Orders
+</Link>
               </div>
             ) : checkingOrder ? (
               <p className="mt-6 text-sm text-slate-500">Checking this order...</p>

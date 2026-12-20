@@ -24,20 +24,23 @@ export function ListingsCatalog() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const searchParamValue = searchParams.get("search") ?? searchParams.get("q") ?? "";
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<Listing[]>([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 12, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchInput, setSearchInput] = useState(searchParams.get("search") ?? searchParams.get("q") ?? "");
+  const [searchInput, setSearchInput] = useState(searchParamValue);
+  const [previousSearchParam, setPreviousSearchParam] = useState(searchParamValue);
+
+  if (previousSearchParam !== searchParamValue) {
+    setPreviousSearchParam(searchParamValue);
+    setSearchInput(searchParamValue);
+  }
 
   useEffect(() => {
     publicApi.categories().then((d) => setCategories(d.categories.filter((c) => c.isActive))).catch(() => undefined);
   }, []);
-
-  useEffect(() => {
-    setSearchInput(searchParams.get("search") ?? searchParams.get("q") ?? "");
-  }, [searchParams]);
 
   const query = useMemo(() => {
     const q = searchParams.get("search") ?? searchParams.get("q") ?? "";
@@ -59,21 +62,24 @@ export function ListingsCatalog() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    publicApi
-      .listings(query)
-      .then((data) => {
-        if (cancelled) return;
-        setItems(data.data);
-        setMeta(data.meta);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load listings.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setLoading(true);
+      setError(null);
+      publicApi
+        .listings(query)
+        .then((data) => {
+          if (cancelled) return;
+          setItems(data.data);
+          setMeta(data.meta);
+        })
+        .catch((err) => {
+          if (!cancelled) setError(err instanceof Error ? err.message : "Could not load listings.");
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    });
     return () => { cancelled = true; };
   }, [query]);
 
@@ -178,7 +184,7 @@ export function ListingsCatalog() {
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((item) => (
                 <Card key={item._id} className="group overflow-hidden rounded-2xl border-[#E0E9EC] bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                  <div className="aspect-[4/3] overflow-hidden bg-[#EEF6F8]">
+                  <div className="aspect-4/3 overflow-hidden bg-[#EEF6F8]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.images[0] || "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=900&q=80"} alt={item.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" onError={(e) => { e.currentTarget.src = "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=900&q=80"; }} />
                   </div>
@@ -196,7 +202,12 @@ export function ListingsCatalog() {
                     </div>
                     <div className="flex items-center justify-between gap-3 pt-1">
                       <span className="text-xs font-medium text-[#159BB5]">{item.categoryName || "Listing"}</span>
-                      <Button render={<Link href={`/listings/${item._id}`} />} size="sm" className="h-9 rounded-xl bg-[#002F39] px-4 text-white hover:bg-[#004653]">View details</Button>
+                      <Button
+                        nativeButton={false}
+                        render={<Link href={`/listings/${item._id}`} />}
+                      >
+                        View Details
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
