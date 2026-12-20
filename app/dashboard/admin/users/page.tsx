@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Eye, ShieldCheck, UserX } from "lucide-react";
+import { Eye, Search, ShieldCheck, UserX } from "lucide-react";
 
 import {
   AdminDetailGrid,
@@ -11,7 +11,6 @@ import {
   AdminStatusPill,
 } from "@/components/admin/detail-panel";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   adminApi,
@@ -23,6 +22,45 @@ import {
 import { toast } from "@/lib/toast";
 
 type AppliedFilters = { search: string; role: string };
+
+const ROLE_STYLES = {
+  user: { label: "Buyer", chip: "bg-sky-100 text-sky-800", dot: "bg-sky-500", tile: "from-sky-500 to-cyan-400" },
+  seller: { label: "Seller", chip: "bg-amber-100 text-amber-800", dot: "bg-amber-500", tile: "from-amber-500 to-orange-400" },
+  admin: { label: "Admin", chip: "bg-violet-100 text-violet-800", dot: "bg-violet-500", tile: "from-violet-600 to-fuchsia-500" },
+} as const;
+
+const ROLE_FILTERS = [
+  { value: "", label: "Everyone" },
+  { value: "user", label: "Buyers" },
+  { value: "seller", label: "Sellers" },
+  { value: "admin", label: "Admins" },
+];
+
+const AVATAR_GRADIENTS = [
+  "from-[#0E7C99] to-[#45C7DF]",
+  "from-rose-500 to-orange-400",
+  "from-violet-600 to-fuchsia-500",
+  "from-emerald-600 to-teal-400",
+  "from-amber-500 to-yellow-400",
+  "from-indigo-600 to-sky-500",
+];
+
+function avatarGradient(seed: string) {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
+}
+
+function initialsOf(name: string, email: string) {
+  const source = (name || email || "?").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : source.slice(0, 2);
+  return letters.toUpperCase();
+}
+
+function roleStyle(role: string) {
+  return ROLE_STYLES[role as keyof typeof ROLE_STYLES] ?? ROLE_STYLES.user;
+}
 
 export default function AdminUsersPage() {
   const [items, setItems] = useState<AdminUser[]>([]);
@@ -79,52 +117,93 @@ export default function AdminUsersPage() {
     }
   };
 
+  const counts = {
+    total: items.length,
+    user: items.filter((u) => u.role === "user").length,
+    seller: items.filter((u) => u.role === "seller").length,
+    admin: items.filter((u) => u.role === "admin").length,
+    banned: items.filter((u) => u.isBanned).length,
+  };
+
   return (
     <div className="mx-auto max-w-7xl space-y-6">
+      {/* header */}
       <div>
-        <p className="text-xs font-bold tracking-[0.18em] text-[#149BB5]">ADMIN</p>
-        <h1 className="mt-2 text-3xl font-extrabold text-[#00252D]">Users<span className="text-[#45C7DF]">.</span></h1>
+        <p className="flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-[#149BB5]">
+          <span className="h-2 w-2 rounded-full bg-[#45C7DF]" />
+          ADMIN · PEOPLE
+        </p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#00252D] md:text-4xl">
+          Users<span className="text-[#45C7DF]">.</span>
+        </h1>
         <p className="mt-2 text-sm text-slate-500">Search accounts, review their activity, and manage roles or access.</p>
       </div>
 
-      <Card className="rounded-2xl border-[#E0E9EC]">
-        <CardContent className="flex flex-wrap items-end gap-3 p-5">
-          <label className="min-w-[240px] flex-1 space-y-1.5">
-            <span className="text-xs font-semibold text-slate-600">Search name or email</span>
+      {/* colourful count tiles for the current list */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {[
+          { label: "In this list", value: counts.total, tile: "from-[#002F39] to-[#0A7F98]" },
+          { label: "Buyers", value: counts.user, tile: ROLE_STYLES.user.tile },
+          { label: "Sellers", value: counts.seller, tile: ROLE_STYLES.seller.tile },
+          { label: "Admins", value: counts.admin, tile: ROLE_STYLES.admin.tile },
+          { label: "Banned", value: counts.banned, tile: "from-red-600 to-rose-400" },
+        ].map((tile) => (
+          <div key={tile.label} className={`relative overflow-hidden rounded-2xl bg-linear-to-br ${tile.tile} p-4 text-white shadow-sm`}>
+            <div aria-hidden className="absolute -top-6 -right-6 h-20 w-20 rounded-full bg-white/15" />
+            <p className="relative text-[11px] font-semibold tracking-wider text-white/80 uppercase">{tile.label}</p>
+            <p className="relative mt-1 text-3xl font-black tabular-nums">{loading ? "…" : tile.value}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* search + role pills */}
+      <div className="space-y-4 rounded-3xl border border-[#E0E9EC] bg-white p-4 shadow-sm md:p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="relative min-w-[240px] flex-1">
+            <span className="sr-only">Search name or email</span>
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
             <Input
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") setFilters({ search: searchInput.trim(), role: roleInput });
               }}
-              placeholder="e.g. Karim or buyer@bechedaw.com"
-              className="h-10 rounded-xl"
+              placeholder="Search name or email, e.g. Karim or buyer@bechedaw.com"
+              className="h-11 rounded-xl border-[#D7E6EB] bg-[#FAFCFD] pl-10 focus-visible:border-[#48CAE4] focus-visible:ring-[#48CAE4]/40"
             />
           </label>
-          <label className="space-y-1.5">
-            <span className="text-xs font-semibold text-slate-600">Role</span>
-            <select
-              value={roleInput}
-              onChange={(event) => {
-                setRoleInput(event.target.value);
-                setFilters({ search: searchInput.trim(), role: event.target.value });
-              }}
-              className="h-10 rounded-xl border border-[#D7E6EB] bg-white px-3 text-sm"
-            >
-              <option value="">All roles</option>
-              <option value="user">Buyers</option>
-              <option value="seller">Sellers</option>
-              <option value="admin">Admins</option>
-            </select>
-          </label>
           <Button
-            className="h-10 rounded-xl bg-[#002F39] text-white hover:bg-[#004653]"
+            className="h-11 rounded-xl bg-linear-to-r from-[#0096C7] via-[#48CAE4] to-[#90E0EF] px-6 font-semibold text-[#03161D] shadow-md shadow-[#48CAE4]/30 hover:brightness-110"
             onClick={() => setFilters({ search: searchInput.trim(), role: roleInput })}
           >
             Search
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by role">
+          {ROLE_FILTERS.map((option) => {
+            const selected = roleInput === option.value;
+            return (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  setRoleInput(option.value);
+                  setFilters({ search: searchInput.trim(), role: option.value });
+                }}
+                className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition ${
+                  selected
+                    ? "border-[#002F39] bg-[#002F39] text-white shadow-sm"
+                    : "border-[#D7E6EB] bg-white text-slate-600 hover:border-[#45C7DF] hover:text-[#087F98]"
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {detailLoading ? <p className="text-sm text-slate-500">Loading details…</p> : null}
 
@@ -191,90 +270,117 @@ export default function AdminUsersPage() {
         </AdminDetailPanel>
       ) : null}
 
-      <Card className="rounded-2xl border-[#E0E9EC]">
-        <CardContent className="p-0">
-          {loading ? (
-            <p className="p-6 text-sm text-slate-500">Loading...</p>
-          ) : items.length === 0 ? (
-            <p className="p-6 text-sm text-slate-500">No users match these filters.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[980px] text-left text-sm">
-                <thead className="border-b bg-[#F7FBFC] text-xs uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="px-5 py-4">User</th>
-                    <th className="px-5 py-4">Role</th>
-                    <th className="px-5 py-4">Seller status</th>
-                    <th className="px-5 py-4">Stats</th>
-                    <th className="px-5 py-4">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((user) => (
-                    <tr key={user.id} className="border-b last:border-0">
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-[#00252D]">{user.name || "Unnamed"}</p>
-                        <p className="text-xs text-slate-500">{user.email}</p>
-                      </td>
-                      <td className="px-5 py-4 capitalize">{user.role}</td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <AdminStatusPill value={user.sellerStatus} />
-                          {user.isBanned ? <AdminStatusPill value="banned" /> : null}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-xs text-slate-500">
-                        {user.totalOrders ?? 0} orders · {user.totalListings ?? 0} listings · {formatMoney(user.totalSpent ?? 0)}
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <select
-                            value={user.role}
-                            onChange={(event) => {
-                              const role = event.target.value as "user" | "seller" | "admin";
-                              void update(
-                                user.id,
-                                role === "seller" ? { role, sellerStatus: "pending" } : { role },
-                                "Role updated.",
-                              );
-                            }}
-                            className="h-8 rounded-lg border border-[#D7E6EB] px-2 text-xs"
-                          >
-                            <option value="user">user</option>
-                            <option value="seller">seller</option>
-                            <option value="admin">admin</option>
-                          </select>
-                          {user.role !== "seller" ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-8 rounded-lg border-emerald-200 text-emerald-700"
-                              onClick={() => void update(user.id, { role: "seller", sellerStatus: "approved" }, "User promoted to seller.")}
-                            >
-                              <ShieldCheck className="mr-1 h-3.5 w-3.5" />Promote
-                            </Button>
-                          ) : null}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-8 rounded-lg"
-                            onClick={() => void update(user.id, { isBanned: !user.isBanned }, user.isBanned ? "User unbanned." : "User banned.")}
-                          >
-                            <UserX className="mr-1 h-3.5 w-3.5" />{user.isBanned ? "Unban" : "Ban"}
-                          </Button>
-                          <Button size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => void openDetails(user.id)}>
-                            <Eye className="mr-1 h-3.5 w-3.5" />Details
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
+      {/* user list */}
+      <div className="space-y-3">
+        {loading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-24 animate-pulse rounded-2xl bg-[#EEF4F6]" />
+          ))
+        ) : items.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-[#D7E6EB] bg-[#FAFCFD] px-4 py-14 text-center">
+            <p className="text-sm font-semibold text-[#24434C]">No users match these filters</p>
+            <p className="mt-1 text-xs text-slate-500">Try a different name, email or role.</p>
+          </div>
+        ) : (
+          items.map((user) => {
+            const style = roleStyle(user.role);
+            return (
+              <article
+                key={user.id}
+                className={`flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl border bg-white p-4 shadow-sm transition hover:shadow-md md:p-5 ${
+                  user.isBanned ? "border-red-200 bg-red-50/40" : "border-[#E0E9EC] hover:border-[#B9E8F0]"
+                }`}
+              >
+                {/* identity */}
+                <div className="flex min-w-[220px] flex-1 items-center gap-3.5">
+                  <span
+                    className={`grid size-12 shrink-0 place-items-center rounded-2xl rounded-tr-none bg-linear-to-br ${avatarGradient(user.email || user.id)} text-sm font-black text-white shadow-sm`}
+                    aria-hidden
+                  >
+                    {initialsOf(user.name, user.email)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-[#00252D]">{user.name || "Unnamed"}</p>
+                    <p className="truncate text-xs text-slate-500">{user.email}</p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${style.chip}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                        {style.label}
+                      </span>
+                      <AdminStatusPill value={user.sellerStatus} />
+                      {user.isBanned ? <AdminStatusPill value="banned" /> : null}
+                    </div>
+                  </div>
+                </div>
+
+                {/* stats */}
+                <div className="flex gap-2 text-center">
+                  {[
+                    { label: "Orders", value: String(user.totalOrders ?? 0), cls: "bg-sky-50 text-sky-800" },
+                    { label: "Listings", value: String(user.totalListings ?? 0), cls: "bg-amber-50 text-amber-800" },
+                    { label: "Spent", value: formatMoney(user.totalSpent ?? 0), cls: "bg-emerald-50 text-emerald-800" },
+                  ].map((stat) => (
+                    <div key={stat.label} className={`min-w-[76px] rounded-xl px-3 py-2 ${stat.cls}`}>
+                      <p className="text-sm font-extrabold tabular-nums">{stat.value}</p>
+                      <p className="text-[10px] font-semibold tracking-wider uppercase opacity-70">{stat.label}</p>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                </div>
+
+                {/* actions */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={user.role}
+                    aria-label={`Role for ${user.name || user.email}`}
+                    onChange={(event) => {
+                      const role = event.target.value as "user" | "seller" | "admin";
+                      void update(
+                        user.id,
+                        role === "seller" ? { role, sellerStatus: "pending" } : { role },
+                        "Role updated.",
+                      );
+                    }}
+                    className="h-9 rounded-xl border border-[#D7E6EB] bg-white px-2.5 text-xs font-semibold text-[#24434C]"
+                  >
+                    <option value="user">user</option>
+                    <option value="seller">seller</option>
+                    <option value="admin">admin</option>
+                  </select>
+                  {user.role !== "seller" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9 rounded-xl border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                      onClick={() => void update(user.id, { role: "seller", sellerStatus: "approved" }, "User promoted to seller.")}
+                    >
+                      <ShieldCheck className="mr-1 h-3.5 w-3.5" />Promote
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className={`h-9 rounded-xl ${
+                      user.isBanned
+                        ? "border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"
+                        : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                    }`}
+                    onClick={() => void update(user.id, { isBanned: !user.isBanned }, user.isBanned ? "User unbanned." : "User banned.")}
+                  >
+                    <UserX className="mr-1 h-3.5 w-3.5" />{user.isBanned ? "Unban" : "Ban"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="h-9 rounded-xl bg-[#002F39] text-white hover:bg-[#004653]"
+                    onClick={() => void openDetails(user.id)}
+                  >
+                    <Eye className="mr-1 h-3.5 w-3.5" />Details
+                  </Button>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }

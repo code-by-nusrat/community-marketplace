@@ -12,7 +12,6 @@ import {
   LogOut,
   Package,
   PlusCircle,
-  Settings,
   ShoppingBag,
   Star,
   Store,
@@ -95,10 +94,6 @@ const navigation: Record<Role, { label: string; items: MenuItem[] }[]> = {
         { title: "Approvals", url: "/dashboard/admin/approvals", icon: ClipboardCheck },
         { title: "Analytics", url: "/dashboard/admin/analytics", icon: ChartNoAxesCombined },
       ],
-    },
-    {
-      label: "ACCOUNT",
-      items: [{ title: "Settings", url: "/dashboard/admin/settings", icon: Settings }],
     },
   ],
 };
