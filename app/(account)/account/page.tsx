@@ -24,17 +24,11 @@ import {
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { apiFetch } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { notificationsApi, type Notification } from "@/lib/dashboard-api";
 import { cn } from "@/lib/utils";
 
-type NotificationItem = {
-  _id: string;
-  title: string;
-  message: string;
-  readAt: string | null;
-  createdAt: string;
-};
+type NotificationItem = Notification;
 
 // Same floating icons as the sign in page: gadgets and utensils left, books and more right
 const floaters = [
@@ -113,7 +107,7 @@ export default function AccountPage() {
     async function loadNotifications() {
       if (!session?.user) return;
       try {
-        const data = await apiFetch<{ notifications: NotificationItem[] }>("/notifications");
+        const data = await notificationsApi.list();
         setNotifications(data.notifications ?? []);
       } catch (err) {
         setNoticeError(err instanceof Error ? err.message : "Could not load notifications.");
@@ -121,6 +115,24 @@ export default function AccountPage() {
     }
     void loadNotifications();
   }, [session?.user]);
+
+  async function handleMarkRead(id: string) {
+    try {
+      await notificationsApi.markRead(id);
+      setNotifications((prev) => prev.map((n) => (n._id === id ? { ...n, readAt: n.readAt ?? new Date().toISOString() } : n)));
+    } catch {
+      // non-blocking
+    }
+  }
+
+  async function handleMarkAllRead() {
+    try {
+      await notificationsApi.markAllRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
+    } catch {
+      // non-blocking
+    }
+  }
 
   if (isPending) {
     return (
@@ -241,13 +253,13 @@ export default function AccountPage() {
 
               {role === "admin" && (
                 <Link
-                  href="/admin/applications"
+                  href="/dashboard/admin/approvals"
                   className={cn(
                     buttonVariants(),
                     "mt-6 h-12 rounded-xl bg-linear-to-r from-[#0096C7] via-[#48CAE4] to-[#90E0EF] px-6 font-semibold text-[#03161D] shadow-lg shadow-[#48CAE4]/30 transition hover:brightness-110",
                   )}
                 >
-                  Review seller applications
+                  Open admin dashboard
                 </Link>
               )}
             </CardContent>
@@ -262,15 +274,22 @@ export default function AccountPage() {
         >
           <Card className="h-full rounded-3xl border-2 border-[#48CAE4]/40 bg-background/90 shadow-lg backdrop-blur-md">
             <CardContent className="px-6 sm:px-7">
-              <h2 className="flex items-center gap-2 text-lg font-bold">
-                <Bell className="size-5 text-[#0E7C99]" aria-hidden />
-                Notifications
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2 text-lg font-bold">
+                  <Bell className="size-5 text-[#0E7C99]" aria-hidden />
+                  Notifications
+                  {unread > 0 && (
+                    <span className="rounded-full bg-[#48CAE4] px-2.5 py-0.5 text-xs font-bold text-[#03161D]">
+                      {unread} new
+                    </span>
+                  )}
+                </h2>
                 {unread > 0 && (
-                  <span className="rounded-full bg-[#48CAE4] px-2.5 py-0.5 text-xs font-bold text-[#03161D]">
-                    {unread} new
-                  </span>
+                  <button type="button" onClick={() => void handleMarkAllRead()} className="text-xs font-semibold text-[#0E7C99] hover:underline">
+                    Mark all read
+                  </button>
                 )}
-              </h2>
+              </div>
 
               {noticeError && (
                 <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -294,16 +313,22 @@ export default function AccountPage() {
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.3 + i * 0.07 }}
-                      className="rounded-2xl rounded-tr-none border border-[#48CAE4]/40 bg-white/80 p-4 transition-colors hover:border-[#48CAE4]"
                     >
-                      <p className="flex items-center gap-2 text-sm font-semibold">
-                        {!item.readAt && <span aria-label="Unread" className="size-2 rounded-full bg-[#0096C7]" />}
-                        {item.title}
-                      </p>
-                      <p className="mt-1 text-sm text-muted-foreground">{item.message}</p>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {new Date(item.createdAt).toLocaleString()}
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void handleMarkRead(item._id)}
+                        className={cn(
+                          "w-full rounded-2xl rounded-tr-none border p-4 text-left transition-colors hover:border-[#48CAE4]",
+                          item.readAt ? "border-[#E6EFF2] bg-white/70" : "border-[#48CAE4]/40 bg-white/90",
+                        )}
+                      >
+                        <p className="flex items-center gap-2 text-sm font-semibold">
+                          {!item.readAt && <span aria-label="Unread" className="size-2 rounded-full bg-[#0096C7]" />}
+                          {item.title}
+                        </p>
+                        <p className="mt-1 text-sm text-muted-foreground">{item.message}</p>
+                        <p className="mt-2 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</p>
+                      </button>
                     </motion.li>
                   ))}
                 </ul>

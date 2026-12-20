@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useRef, useState, ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useEffect, ChangeEvent } from "react";
 import {
   Camera,
   UserRound,
@@ -29,20 +30,60 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
+import { authClient, useSession } from "@/lib/auth-client";
+
+type ProfileForm = {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  image: string;
+};
+
+type ProfileUser = {
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  image?: string | null;
+};
+
+function profileFromUser(user: ProfileUser): ProfileForm {
+  return {
+    name: user.name ?? "",
+    email: user.email ?? "",
+    phone: user.phone ?? "",
+    address: user.address ?? "",
+    image: user.image ?? "",
+  };
+}
 
 export default function ProfilePage() {
+  const router = useRouter();
+  const { data: session, isPending } = useSession();
+
+  useEffect(() => {
+    if (!isPending && !session?.user) {
+      router.replace("/login?next=/dashboard/user/profile");
+    }
+  }, [isPending, session, router]);
+
+  if (isPending || !session?.user) {
+    return <p className="text-sm text-slate-500">Loading your profile...</p>;
+  }
+
+  return <ProfileWorkspace key={session.user.id} user={session.user} />;
+}
+
+function ProfileWorkspace({ user }: { user: ProfileUser }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const initial = profileFromUser(user);
 
-  const [profile, setProfile] = useState({
-    name: "Nusrat Jahan",
-    email: "user@example.com",
-    phone: "",
-    address: "",
-    image: "",
-  });
-
-  const [savedProfile, setSavedProfile] = useState(profile);
+  const [profile, setProfile] = useState<ProfileForm>(initial);
+  const [savedProfile, setSavedProfile] = useState<ProfileForm>(initial);
   const [message, setMessage] = useState("");
+  const [messageTone, setMessageTone] = useState<"success" | "error">("success");
+  const [saving, setSaving] = useState(false);
 
   const updateField = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setProfile({
@@ -55,20 +96,28 @@ export default function ProfilePage() {
   const handleImage = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
 
-    if (file) {
-      if (!file.type.startsWith("image/")) return;
-      if (file.size > 5 * 1024 * 1024) {
-        setMessage("Image must be smaller than 5MB.");
-        return;
-      }
-
-      const imageUrl = URL.createObjectURL(file);
-
-      setProfile({
-        ...profile,
-        image: imageUrl,
-      });
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setMessageTone("error");
+      setMessage("Please choose an image file.");
+      return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setMessageTone("error");
+      setMessage("Image must be smaller than 5MB.");
+      return;
+    }
+
+    // Better Auth stores the image as a URL string, so keep a data URL here.
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setProfile((prev) => ({ ...prev, image: reader.result as string }));
+        setMessageTone("success");
+        setMessage("");
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const completion = [
@@ -78,14 +127,43 @@ export default function ProfilePage() {
     profile.image,
   ].filter(Boolean).length * 25;
 
-  const handleSave = () => {
-    setSavedProfile(profile);
-    setMessage("Your changes are ready to save.");
-    // Connect your profile update API here.
+  const handleSave = async () => {
+    if (!profile.name.trim()) {
+      setMessageTone("error");
+      setMessage("Please enter your full name.");
+      return;
+    }
+
+    setSaving(true);
+    setMessage("");
+    try {
+      const result = await authClient.updateUser({
+        name: profile.name.trim(),
+        image: profile.image,
+        phone: profile.phone,
+        address: profile.address,
+      });
+
+      if (result.error) {
+        setMessageTone("error");
+        setMessage(result.error.message ?? "Could not save your profile.");
+        return;
+      }
+
+      setSavedProfile(profile);
+      setMessageTone("success");
+      setMessage("Your profile has been updated.");
+    } catch (err) {
+      setMessageTone("error");
+      setMessage(err instanceof Error ? err.message : "Could not save your profile.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleReset = () => {
     setProfile(savedProfile);
+    setMessageTone("success");
     setMessage("");
   };
 
@@ -389,7 +467,10 @@ export default function ProfilePage() {
 
                 {/* Feedback */}
                 {message && (
-                  <p className="text-sm font-medium text-[#087F98]">
+                  <p
+                    role="status"
+                    className={`text-sm font-medium ${messageTone === "error" ? "text-red-600" : "text-[#087F98]"}`}
+                  >
                     {message}
                   </p>
                 )}
@@ -406,11 +487,12 @@ export default function ProfilePage() {
                   </Button>
 
                   <Button
-                    onClick={handleSave}
-                    className="h-12 rounded-xl bg-[#002F39] px-7 font-semibold text-white shadow-lg shadow-[#002F39]/10 hover:bg-[#004653]"
+                    onClick={() => void handleSave()}
+                    disabled={saving}
+                    className="h-12 rounded-xl bg-[#002F39] px-7 font-semibold text-white shadow-lg shadow-[#002F39]/10 hover:bg-[#004653] disabled:opacity-60"
                   >
                     <Check className="mr-2 h-4 w-4 text-[#45C7DF]" />
-                    Save changes
+                    {saving ? "Saving..." : "Save changes"}
                     <ArrowUpRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>

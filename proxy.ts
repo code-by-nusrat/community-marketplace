@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const protectedPrefixes = ["/account", "/admin", "/become-a-seller"];
+const protectedPrefixes = ["/account", "/admin", "/dashboard", "/become-a-seller"];
 
 function isProtectedPath(pathname: string) {
   return protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
@@ -27,5 +27,10 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/account/:path*", "/admin/:path*", "/become-a-seller/:path*"],
+  matcher: [
+    "/account/:path*",
+    "/admin/:path*",
+    "/dashboard/:path*",
+    "/become-a-seller/:path*",
+  ],
 };

@@ -1,11 +1,11 @@
-import React from 'react';
+import type { Metadata } from "next";
+import OverviewContent from "./overview";
 
-const AdminDashboardPage = () => {
-    return (
-        <div>
-            <h2>Admin Dashboard</h2>
-        </div>
-    );
+
+export const metadata: Metadata = {
+    title: "Admin Overview | Bechedaw.com",
 };
 
-export default AdminDashboardPage;
+export default function AdminOverviewPage() {
+    return <OverviewContent />;
+}

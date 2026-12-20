@@ -60,6 +60,18 @@ export const auth = betterAuth({
         input: false,
         returned: true,
       },
+      phone: {
+        type: "string",
+        required: false,
+        input: true,
+        returned: true,
+      },
+      address: {
+        type: "string",
+        required: false,
+        input: true,
+        returned: true,
+      },
     },
   },
   databaseHooks: {
