@@ -439,6 +439,36 @@ export const dashboardApi = {
     ),
 };
 
+export type AIAssistantListing = {
+  id: string;
+  title: string;
+  price: number;
+  condition: Listing["condition"];
+  location: string;
+  image?: string;
+  categoryName: string;
+};
+
+export type AIAssistantChatRequest = {
+  message: string;
+  history?: Array<{ role: "user" | "assistant"; content: string }>;
+};
+
+export type AIAssistantChatResponse = {
+  reply: string;
+  listings: AIAssistantListing[];
+  intent: "search" | "faq";
+  provider: "gemini" | "fallback";
+};
+
+export const assistantApi = {
+  chat: (input: AIAssistantChatRequest) =>
+    apiFetch<AIAssistantChatResponse>("/ai/chat", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+};
+
 export function formatMoney(amount: number) {
   return new Intl.NumberFormat("en-BD", {
     style: "currency",

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 import AIChatWindow from "./AIChatWindow";
 
-/** Floating entry point for the frontend-only Bechedaw Assistant demo. */
+/** Site-wide floating entry point for the live Bechedaw Assistant. */
 export default function AIChatButton() {
   const [open, setOpen] = useState(false);
   const toggle = useCallback(() => setOpen((current) => !current), []);

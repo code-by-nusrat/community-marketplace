@@ -5,10 +5,10 @@ import { Bot, Info, Send, Sparkles, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { assistantApi } from "@/lib/dashboard-api";
 import { cn } from "@/lib/utils";
 
 import AIMessage, { type ChatMessage } from "./AIMessage";
-import { DEMO_PRODUCTS, type AIProduct } from "./AIProductCard";
 
 const WELCOME: ChatMessage = {
   id: "welcome-message",
@@ -26,8 +26,6 @@ const SUGGESTIONS = [
   "How does payment work?",
 ];
 
-const DEMO_DISCLAIMER = " (Illustrative guidance only — no backend or AI is connected.)";
-
 function nowTime() {
   return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
@@ -36,67 +34,11 @@ function nextId(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** Keyword-based sample replies. Nothing here calls an API or reads marketplace data. */
-function getDemoReply(message: string): { content: string; products?: AIProduct[] } {
-  const query = message.toLowerCase();
-
-  if (/phone|iphone|mobile|smartphone|galaxy|redmi/.test(query)) {
-    const budget = query.match(/(?:under|below|less than)\s*([\d,]+)/)?.[1];
-    const max = budget ? Number(budget.replace(/,/g, "")) : undefined;
-    const products = DEMO_PRODUCTS.filter(
-      (product) => product.category === "Phones" && (max === undefined || product.price < max),
-    ).slice(0, 3);
-    return {
-      content: `Demo answer: here are sample phone recommendations${
-        max ? ` below ${max.toLocaleString("en-BD")} BDT` : ""
-      }. These cards are illustrative only, not live Bechedaw listings.`,
-      products,
-    };
-  }
-
-  if (/furniture|desk|shelf|bookshelf|chair|sofa/.test(query)) {
-    const products = DEMO_PRODUCTS.filter((product) => product.category === "Furniture").slice(0, 3);
-    return {
-      content:
-        "Demo answer: here are sample furniture recommendations, including items in Dhaka. They are illustrative cards only, not live Bechedaw listings.",
-      products,
-    };
-  }
-
-  if (/laptop|notebook|computer|pc|affordable/.test(query)) {
-    const products = [...DEMO_PRODUCTS]
-      .filter((product) => product.category === "Laptops")
-      .sort((a, b) => a.price - b.price)
-      .slice(0, 3);
-    return {
-      content:
-        "Demo answer: here are sample laptop recommendations sorted by a lower sample price. They are illustrative cards only, not live Bechedaw listings.",
-      products,
-    };
-  }
-
-  if (/seller|become|apply|business/.test(query)) {
-    return {
-      content: `Demo answer: register an account, choose the seller role, add your business details, then wait for admin approval before publishing listings.${DEMO_DISCLAIMER}`,
-    };
-  }
-
-  if (/payment|pay|checkout|secure|refund/.test(query)) {
-    return {
-      content: `Demo answer: a buyer places an order and pays at checkout; after payment is confirmed the seller ships the item, the buyer marks it delivered, and delivered orders can be reviewed once.${DEMO_DISCLAIMER}`,
-    };
-  }
-
-  if (/review|rating|feedback/.test(query)) {
-    return {
-      content: `Demo answer: buyers can leave one review for an order once it is marked delivered, so feedback stays tied to a real purchase.${DEMO_DISCLAIMER}`,
-    };
-  }
-
-  return {
-    content:
-      "Demo answer: I can help you explore phones, furniture, laptops and marketplace questions. Try one of the suggested prompts below. Replies and product cards here use sample data only — they are not live listings.",
-  };
+function conversationHistory(messages: ChatMessage[]) {
+  return messages
+    .filter((message) => message.id !== WELCOME.id && message.tone !== "error")
+    .slice(-12)
+    .map(({ role, content }) => ({ role, content }));
 }
 
 export default function AIChatWindow({
@@ -109,7 +51,7 @@ export default function AIChatWindow({
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const requestIdRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -129,16 +71,12 @@ export default function AIChatWindow({
     node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
   }, [messages, typing, open]);
 
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    [],
-  );
-
-  function sendMessage(text: string) {
+  async function sendMessage(text: string) {
     const trimmed = text.trim();
     if (!trimmed || typing) return;
+
+    const history = conversationHistory(messages);
+    const requestId = ++requestIdRef.current;
 
     setMessages((current) => [
       ...current,
@@ -147,29 +85,39 @@ export default function AIChatWindow({
     setInput("");
     setTyping(true);
 
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      const reply = getDemoReply(trimmed);
+    try {
+      const result = await assistantApi.chat({ message: trimmed, history });
+      if (requestId !== requestIdRef.current) return;
       setMessages((current) => [
         ...current,
         {
           id: nextId("assistant"),
           role: "assistant",
-          content: reply.content,
-          products: reply.products,
+          content: result.reply,
+          products: result.listings,
           time: nowTime(),
         },
       ]);
-      setTyping(false);
-      timerRef.current = null;
-    }, 700);
+    } catch (error) {
+      if (requestId !== requestIdRef.current) return;
+      const detail = error instanceof Error ? error.message : "Please try again.";
+      setMessages((current) => [
+        ...current,
+        {
+          id: nextId("error"),
+          role: "assistant",
+          tone: "error",
+          content: `Sorry, I couldn't reach the assistant service. ${detail} Please try again in a moment.`,
+          time: nowTime(),
+        },
+      ]);
+    } finally {
+      if (requestId === requestIdRef.current) setTyping(false);
+    }
   }
 
   function clearChat() {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
+    requestIdRef.current += 1;
     setTyping(false);
     setMessages([WELCOME]);
     setInput("");
@@ -197,15 +145,10 @@ export default function AIChatWindow({
           <Sparkles className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h2 className="truncate text-sm font-extrabold">Bechedaw Assistant</h2>
-            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-black tracking-wide uppercase text-[#BFE7F1]">
-              Demo
-            </span>
-          </div>
+          <h2 className="truncate text-sm font-extrabold">Bechedaw Assistant</h2>
           <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#BFE7F1]">
             <span className="size-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/20" />
-            Online · frontend preview
+            Online · live marketplace data
           </p>
         </div>
         <Button
@@ -234,16 +177,14 @@ export default function AIChatWindow({
 
       <div className="flex shrink-0 items-start gap-2 border-b border-[#E0E9EC] bg-[#EAF8FC] px-4 py-2 text-[11px] leading-4 text-[#0A6A83]">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        <p>
-          UI demo only. Replies and product cards use sample data — no AI, backend, or live listings
-          are connected.
-        </p>
+        <p>Answers are grounded in approved Bechedaw listings and marketplace rules.</p>
       </div>
 
       <div
         ref={logRef}
         role="log"
         aria-live="polite"
+        aria-busy={typing}
         aria-label="Conversation"
         className="flex-1 space-y-4 overflow-y-auto bg-[#F6FAFB] px-3 py-4 sm:px-4"
       >
@@ -263,7 +204,7 @@ export default function AIChatWindow({
               <span className="size-1.5 animate-bounce rounded-full bg-[#0A6A83] motion-reduce:animate-none" />
               <span className="size-1.5 animate-bounce rounded-full bg-[#0A6A83] [animation-delay:150ms] motion-reduce:animate-none" />
               <span className="size-1.5 animate-bounce rounded-full bg-[#0A6A83] [animation-delay:300ms] motion-reduce:animate-none" />
-              <span className="sr-only">Bechedaw Assistant is typing</span>
+              <span className="sr-only">Bechedaw Assistant is thinking</span>
             </div>
           </div>
         ) : null}
@@ -278,7 +219,7 @@ export default function AIChatWindow({
             <button
               key={suggestion}
               type="button"
-              onClick={() => sendMessage(suggestion)}
+              onClick={() => void sendMessage(suggestion)}
               disabled={typing}
               className="shrink-0 cursor-pointer rounded-full border border-[#BFE7F1] bg-[#F6FAFB] px-3 py-1.5 text-[11px] font-semibold text-[#0A6A83] transition-colors hover:border-[#48CAE4] hover:bg-[#EAF8FC] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -292,7 +233,7 @@ export default function AIChatWindow({
         className="flex shrink-0 items-center gap-2 border-t border-[#E0E9EC] bg-white p-3"
         onSubmit={(event) => {
           event.preventDefault();
-          sendMessage(input);
+          void sendMessage(input);
         }}
       >
         <Input
@@ -302,6 +243,7 @@ export default function AIChatWindow({
           placeholder="Ask about products or Bechedaw..."
           aria-label="Message Bechedaw Assistant"
           maxLength={500}
+          disabled={typing}
           className="h-11 min-w-0 flex-1 rounded-xl border-[#DFE9EC] bg-[#FAFCFD] text-sm"
         />
         <Button
