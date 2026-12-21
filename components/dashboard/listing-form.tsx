@@ -165,9 +165,13 @@ export function ListingForm({
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Button render={<Link href="/dashboard/seller/listings" />} variant="ghost" className="h-11 text-slate-500">
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back to listings
-        </Button>
+       <Link
+  href="/dashboard/seller/listings"
+  className="inline-flex h-11 items-center justify-center rounded-lg px-4 text-slate-500 transition-colors hover:bg-slate-100"
+>
+  <ArrowLeft className="mr-2 h-4 w-4" />
+  Back to listings
+</Link>
         <Button type="submit" disabled={busy} className="h-11 rounded-xl bg-[#002F39] px-6 text-white hover:bg-[#004653] disabled:opacity-60">
           <Save className="mr-2 h-4 w-4" /> {busy ? "Saving..." : submitLabel}
         </Button>

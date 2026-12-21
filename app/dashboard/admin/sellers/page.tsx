@@ -55,13 +55,14 @@ const AVATAR_GRADIENTS = [
   "from-indigo-600 to-sky-500",
 ];
 
-function avatarGradient(seed: string) {
+function avatarGradient(seed?: string) {
   let hash = 0;
-  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  const value = seed || '?';
+  for (let i = 0; i < value.length; i++) hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
   return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
 }
 
-function initialsOf(name: string, fallback: string) {
+function initialsOf(name?: string, fallback?: string) {
   const source = (name || fallback || "?").trim();
   const parts = source.split(/\s+/).filter(Boolean);
   const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : source.slice(0, 2);

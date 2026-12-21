@@ -29,6 +29,7 @@ export type Order = {
   listingImage?: string;
   sellerName?: string;
   buyerName?: string;
+  buyerEmail?: string;
   timeline: OrderTimelineEntry[];
   createdAt: string;
   updatedAt: string;
@@ -461,6 +462,11 @@ export const dashboardApi = {
       method: "POST",
       body: JSON.stringify(input),
     }),
+  updateSellerProfile: (input: { businessName: string; businessDescription: string }) =>
+    apiFetch<{ message: string; profile: { businessName: string; businessDescription: string } }>(
+      "/seller-applications/profile",
+      { method: "PATCH", body: JSON.stringify(input) },
+    ),
 };
 
 export function formatMoney(amount: number) {

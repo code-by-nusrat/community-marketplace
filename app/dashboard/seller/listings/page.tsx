@@ -90,10 +90,11 @@ export default function SellerListingsPage() {
           </h1>
           <p className="mt-2 text-sm text-slate-500">Create, edit, and track your marketplace listings.</p>
         </div>
-        <Button
-          render={<Link href="/dashboard/seller/listings/create" />}
-          className="h-11 rounded-xl bg-[#002F39] px-5 text-white hover:bg-[#004653]"
-        >
+       <Button
+  nativeButton={false}
+  render={<Link href="/dashboard/seller/listings/create" />}
+  className="h-11 rounded-xl bg-[#002F39] px-5 text-white hover:bg-[#004653]"
+>
           <Plus className="mr-2 h-4 w-4" /> Create listing
         </Button>
       </div>
@@ -147,12 +148,24 @@ export default function SellerListingsPage() {
                       <td className="px-5 py-4 text-xs text-slate-500">{formatDate(listing.createdAt)}</td>
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap gap-2">
-                          <Button render={<Link href={`/listings/${listing._id}`} />} variant="outline" size="sm" className="h-8 border-[#B9E8F0] text-[#087F98]">
+                          <Button
+  nativeButton={false}
+  render={<Link href={`/listings/${listing._id}`} />}
+  variant="outline"
+  size="sm"
+  className="h-8 border-[#B9E8F0] text-[#087F98]"
+>
                             <Eye className="mr-1 h-3.5 w-3.5" /> View
                           </Button>
-                          <Button render={<Link href={`/dashboard/seller/listings/${listing._id}/edit`} />} variant="outline" size="sm" className="h-8 border-[#B9E8F0] text-[#087F98]">
-                            <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
-                          </Button>
+                          <Button
+  nativeButton={false}
+  render={<Link href={`/dashboard/seller/listings/${listing._id}/edit`} />}
+  variant="outline"
+  size="sm"
+  className="h-8 border-[#B9E8F0] text-[#087F98]"
+>
+  <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+</Button>
                           <Button variant="ghost" size="sm" onClick={() => setToDelete(listing)} className="h-8 text-red-600 hover:bg-red-50 hover:text-red-700">
                             <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
                           </Button>

@@ -98,7 +98,10 @@ export default function SellerSalesPage() {
                         <p className="max-w-48 truncate font-semibold text-[#00252D]">{order.listingTitle}</p>
                         <p className="text-xs text-slate-400">{formatDate(order.createdAt)}</p>
                       </td>
-                      <td className="px-5 py-4 text-xs text-slate-500">{order.buyerId}</td>
+                      <td className="px-5 py-4 text-xs text-slate-500">
+                        <p className="font-medium text-[#00252D]">{order.buyerName || "Buyer"}</p>
+                        <p className="truncate max-w-[180px]">{order.buyerEmail || order.buyerId}</p>
+                      </td>
                       <td className="px-5 py-4 font-bold">{formatMoney(order.amount)}</td>
                       <td className="px-5 py-4"><StatusBadge value={order.paymentStatus} tone={paymentStatusTone(order.paymentStatus)} /></td>
                       <td className="px-5 py-4"><StatusBadge value={order.status} tone={orderStatusTone(order.status)} /></td>
