@@ -3,6 +3,7 @@ import "./globals.css"
 import { Geist } from "next/font/google"
 import { cn } from "@/lib/utils"
 import ToastProvider from "@/components/ToastProvider"
+import AIChatButton from "@/components/ai/AIChatButton"
 
 const geist = Geist({
   subsets: ["latin"],
@@ -24,6 +25,7 @@ export default function RootLayout({
     >
       <body className="flex min-h-full flex-col">
         {children}
+        <AIChatButton />
         <ToastProvider />
       </body>
     </html>

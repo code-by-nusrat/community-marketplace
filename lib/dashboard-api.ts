@@ -153,28 +153,6 @@ export type Testimonial = {
   listingTitle?: string;
 };
 
-export type AssistantListing = {
-  _id: string;
-  title: string;
-  description: string;
-  price: number;
-  categoryName: string;
-  condition: string;
-  location: string;
-  sellerName: string;
-  image?: string;
-};
-
-export type AssistantChatMessage = {
-  role: "user" | "assistant";
-  content: string;
-};
-
-export type AssistantResponse = {
-  reply: string;
-  listings: Listing[];
-  provider: "gemini" | "catalog";
-};
 
 export type Notification = {
   _id: string;
@@ -265,14 +243,6 @@ export const publicApi = {
     apiFetch<{ data: Listing[]; meta: PaginationMeta }>(`/listings${buildQuery(params)}`),
   listing: (id: string) => apiFetch<{ data: Listing }>(`/listings/${encodeURIComponent(id)}`),
   testimonials: () => apiFetch<{ testimonials: Testimonial[] }>("/testimonials"),
-};
-
-export const assistantApi = {
-  chat: (input: { message: string; history?: AssistantChatMessage[] }) =>
-    apiFetch<AssistantResponse>("/assistant/chat", {
-      method: "POST",
-      body: JSON.stringify(input),
-    }),
 };
 
 export const sellerApi = {

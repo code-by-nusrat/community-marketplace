@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Building2, Camera, Check, FileText, Mail, MapPin, Phone, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { Building2, Camera, Check, FileText, Mail, MapPin, Phone, ShieldCheck, Sparkles, Trash2, Upload, UserRound } from "lucide-react";
 
 import { useSellerAccess } from "@/components/dashboard/seller-access";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,39 @@ const TABS: Array<{ id: Tab; label: string; icon: typeof Building2 }> = [
 const inputClass =
   "h-11 rounded-xl border-[#DFE9EC] bg-[#FAFCFD] focus-visible:border-[#45C7DF] focus-visible:ring-[#45C7DF]/40";
 
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_FILE_BYTES = 15 * 1024 * 1024;
+const AVATAR_SIZE = 256;
+
+// Center-crops the picked file to a square and returns a small WebP data URL.
+function readImageAsAvatar(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - side) / 2;
+      const sy = (img.naturalHeight - side) / 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = AVATAR_SIZE;
+      canvas.height = AVATAR_SIZE;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Could not process this image."));
+        return;
+      }
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+      resolve(canvas.toDataURL("image/webp", 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("This file could not be read as an image."));
+    };
+    img.src = url;
+  });
+}
+
 function initialsOf(name: string, email: string) {
   const source = (name || email || "?").trim();
   const parts = source.split(/\s+/).filter(Boolean);
@@ -55,6 +88,8 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
   const [businessDescription, setBusinessDescription] = useState("");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploadError, setUploadError] = useState("");
 
   useEffect(() => {
     dashboardApi
@@ -106,6 +141,27 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
   const doneCount = checklist.filter((item) => item.done).length;
   const percent = Math.round((doneCount / checklist.length) * 100);
 
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploadError("");
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      setUploadError("Please choose a JPG, PNG or WebP image.");
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setUploadError("That image is larger than 15 MB.");
+      return;
+    }
+    try {
+      setImage(await readImageAsAvatar(file));
+      setMessage("");
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Could not use that image.");
+    }
+  }
+
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     event.preventDefault();
@@ -119,6 +175,8 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: "easeOut" }}
     >
+      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void handleFile(e)} className="sr-only" tabIndex={-1} aria-hidden />
+
       {/* hero */}
       <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#002F39] via-[#00404F] to-[#0A7F98] text-white shadow-lg shadow-[#00252D]/15">
         <div aria-hidden className="absolute -top-20 -right-12 h-64 w-64 rounded-full bg-[#45C7DF]/20" />
@@ -140,8 +198,8 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
             </div>
             <button
               type="button"
-              onClick={() => setTab("personal")}
-              aria-label="Change profile image"
+              onClick={() => fileRef.current?.click()}
+              aria-label="Upload profile image"
               className="absolute -right-2 -bottom-2 grid size-9 place-items-center rounded-full bg-[#45C7DF] text-[#002F39] shadow-md transition hover:scale-110"
             >
               <Camera className="h-4 w-4" />
@@ -282,20 +340,35 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
                 transition={{ duration: 0.3 }}
                 className="space-y-5"
               >
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Full name</Label>
-                    <div className="relative">
-                      <UserRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#159BB5]" />
-                      <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className={`${inputClass} pl-10`} />
-                    </div>
+                <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-dashed border-[#BFE3EA] bg-[#F4FAFC] p-4">
+                  <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl rounded-tr-none bg-[#0A7F98] text-white ring-2 ring-[#45C7DF]/40">
+                    <span className="absolute inset-0 grid place-items-center text-2xl font-black">{initialsOf(name, user.email ?? "")}</span>
+                    {previewImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={previewImage} alt="Your profile" className="absolute inset-0 h-full w-full object-cover" />
+                    ) : null}
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="image">Profile image URL</Label>
-                    <div className="relative">
-                      <Camera className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#159BB5]" />
-                      <Input id="image" value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." className={`${inputClass} pl-10`} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-[#00252D]">Profile image</p>
+                    <p className="mt-0.5 text-xs text-slate-500">JPG, PNG or WebP, up to 15 MB. It is cropped to a square.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button type="button" onClick={() => fileRef.current?.click()} className="h-9 rounded-xl bg-[#002F39] px-4 text-white hover:bg-[#004653]">
+                        <Upload className="mr-2 h-4 w-4 text-[#45C7DF]" /> {previewImage ? "Change image" : "Upload image"}
+                      </Button>
+                      {previewImage ? (
+                        <Button type="button" variant="outline" onClick={() => setImage("")} className="h-9 rounded-xl border-[#DFE9EC] px-4 text-slate-600">
+                          <Trash2 className="mr-2 h-4 w-4" /> Remove
+                        </Button>
+                      ) : null}
                     </div>
+                    {uploadError ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{uploadError}</p> : null}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="name">Full name</Label>
+                  <div className="relative">
+                    <UserRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#159BB5]" />
+                    <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className={`${inputClass} pl-10`} />
                   </div>
                 </div>
                 <div className="space-y-2">

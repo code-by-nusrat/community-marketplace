@@ -122,11 +122,20 @@ export function DashboardSidebar() {
   const displayImage = user?.image?.trim();
   const initial = (displayName.charAt(0) || currentRole.initial).toUpperCase();
 
+  const roleNavItems = navigation[role].flatMap((group) => group.items);
+
   function isActive(url: string) {
-    if (url === "/dashboard/user" || url === "/dashboard/seller" || url === "/dashboard/admin") {
-      return pathname === url;
-    }
-    return pathname === url || pathname.startsWith(`${url}/`);
+    if (pathname === url) return true;
+    if (!pathname.startsWith(`${url}/`)) return false;
+
+    // Only the most specific matching link stays active. Without this, a parent
+    // link such as "My Listings" would also highlight on "Create Listing".
+    return !roleNavItems.some(
+      (item) =>
+        item.url !== url &&
+        item.url.length > url.length &&
+        (pathname === item.url || pathname.startsWith(`${item.url}/`)),
+    );
   }
 
   async function handleSignOut() {

@@ -59,6 +59,12 @@ function initialsOf(name?: string, email?: string) {
   return letters.toUpperCase();
 }
 
+// Profile image set by the user (BetterAuth stores it on the user record).
+function userImage(user: AdminUser) {
+  const image = (user as AdminUser & { image?: string | null }).image;
+  return typeof image === "string" ? image.trim() : "";
+}
+
 function roleStyle(role: string) {
   return ROLE_STYLES[role as keyof typeof ROLE_STYLES] ?? ROLE_STYLES.user;
 }
@@ -295,10 +301,14 @@ export default function AdminUsersPage() {
                 {/* identity */}
                 <div className="flex min-w-[220px] flex-1 items-center gap-3.5">
                   <span
-                    className={`grid size-12 shrink-0 place-items-center rounded-2xl rounded-tr-none bg-linear-to-br ${avatarGradient(user.email || user.id)} text-sm font-black text-white shadow-sm`}
+                    className={`relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl rounded-tr-none bg-linear-to-br ${avatarGradient(user.email || user.id)} text-sm font-black text-white shadow-sm`}
                     aria-hidden
                   >
                     {initialsOf(user.name, user.email)}
+                    {userImage(user) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={userImage(user)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    ) : null}
                   </span>
                   <div className="min-w-0">
                     <p className="truncate font-bold text-[#00252D]">{user.name || "Unnamed"}</p>

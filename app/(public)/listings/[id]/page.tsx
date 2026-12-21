@@ -81,7 +81,12 @@ export default function ListingDetailsPage() {
         <Tag className="mx-auto h-10 w-10 text-[#9CC4CE]" />
         <h1 className="mt-4 text-2xl font-bold text-[#00252D]">Listing not available</h1>
         <p className="mt-2 text-sm text-slate-500">{error ?? "This listing could not be found."}</p>
-        <Button render={<Link href="/listings" />} className="mt-6 rounded-xl bg-[#002F39] text-white hover:bg-[#004653]">Back to listings</Button>
+        <Link
+  href="/listings"
+  className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-[#002F39] px-4 text-sm font-medium text-white hover:bg-[#004653]"
+>
+  Back to listings
+</Link>
       </main>
     );
   }
@@ -147,7 +152,12 @@ export default function ListingDetailsPage() {
                 ) : !session?.user ? (
                   <div className="space-y-3">
                     <p className="text-sm text-slate-600">Sign in to buy this item securely.</p>
-                    <Button render={<Link href={`/login?next=${encodeURIComponent(`/listings/${listing._id}`)}`} />} className="w-full rounded-xl bg-[#002F39] text-white hover:bg-[#004653]">Sign in to buy</Button>
+                    <Link
+  href={`/login?next=${encodeURIComponent(`/listings/${listing._id}`)}`}
+  className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#002F39] px-4 text-sm font-medium text-white hover:bg-[#004653]"
+>
+  Sign in to buy
+</Link>
                   </div>
                 ) : (
                   <>
