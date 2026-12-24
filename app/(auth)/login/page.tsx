@@ -13,16 +13,13 @@ import { Label } from "@/components/ui/label";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { signIn } from "@/lib/auth-client";
 
-function safeNextPath(value: string | null) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/account";
-  return value;
-}
+// Where users land after logging in
+const AFTER_LOGIN = "/";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const oauthError = searchParams.get("error");
-  const nextPath = safeNextPath(searchParams.get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -47,7 +44,7 @@ function LoginForm() {
       const { error: signInError } = await signIn.email({
         email: trimmedEmail,
         password,
-        callbackURL: nextPath,
+        callbackURL: AFTER_LOGIN,
       });
 
       if (signInError) {
@@ -59,7 +56,7 @@ function LoginForm() {
       }
 
       toast.success("Logged in successfully. Welcome back!");
-      router.push(nextPath);
+      router.push(AFTER_LOGIN);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in. Please try again.");
@@ -74,8 +71,8 @@ function LoginForm() {
     try {
       const { error: googleError } = await signIn.social({
         provider: "google",
-        callbackURL: nextPath,
-        errorCallbackURL: `/login?error=google&next=${encodeURIComponent(nextPath)}`,
+        callbackURL: AFTER_LOGIN,
+        errorCallbackURL: "/login?error=google",
       });
       if (googleError) {
         setError(googleError.message ?? "Google sign-in failed. Please try again.");

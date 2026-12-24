@@ -1,8 +1,20 @@
 "use client";
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { AlertCircle, ArrowUpRight, RefreshCw, ShoppingBag, Store, Users } from "lucide-react";
+import { animate, motion, useReducedMotion } from "framer-motion";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CalendarDays,
+  CheckCircle2,
+  Percent,
+  RefreshCw,
+  Repeat,
+  ShoppingBag,
+  Store,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { adminApi, formatMoney, type AdminAnalytics } from "@/lib/dashboard-api";
@@ -41,6 +53,23 @@ function statusColor(status: string, index: number) {
 
 /* ---------- small building blocks ---------- */
 
+/* A number that counts up when it appears or changes. */
+function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    const controls = animate(0, value, {
+      duration: reduce ? 0 : 1.3,
+      ease: "easeOut",
+      onUpdate: (latest) => setShown(Math.round(latest)),
+    });
+    return () => controls.stop();
+  }, [value, reduce]);
+
+  return <>{format(shown)}</>;
+}
+
 function SectionCard({
   title,
   hint,
@@ -52,14 +81,23 @@ function SectionCard({
   children: ReactNode;
   className?: string;
 }) {
+  const reduce = useReducedMotion();
+
   return (
-    <section className={`rounded-3xl border border-[#E0E9EC] bg-white p-5 shadow-sm md:p-6 ${className}`}>
+    <motion.section
+      initial={reduce ? false : { opacity: 0, y: 32 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+      className={`relative overflow-hidden rounded-3xl border border-[#D7EEF4] bg-white p-5 shadow-sm md:p-6 ${className}`}
+    >
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-linear-to-r from-[#48CAE4] via-violet-400 to-amber-300" />
       <div className="mb-5">
-        <h2 className="text-base font-bold text-[#00252D]">{title}</h2>
+        <h2 className="text-base font-black text-[#00252D]">{title}</h2>
         {hint ? <p className="mt-0.5 text-xs text-slate-500">{hint}</p> : null}
       </div>
       {children}
-    </section>
+    </motion.section>
   );
 }
 
@@ -73,7 +111,7 @@ function Sparkline({ values }: { values: number[] }) {
   const h = 64;
   const pad = 4;
   if (values.length < 2 || values.every((v) => v === 0)) {
-    return <div className="h-16 rounded-xl border border-dashed border-white/15" />;
+    return <div className="h-16 rounded-xl border border-dashed border-[#B9E8F0]" />;
   }
   const max = Math.max(1, ...values);
   const step = (w - pad * 2) / (values.length - 1);
@@ -85,12 +123,22 @@ function Sparkline({ values }: { values: number[] }) {
     <svg viewBox={`0 0 ${w} ${h}`} className="h-16 w-full" role="img" aria-label="Orders trend">
       <defs>
         <linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#45C7DF" stopOpacity="0.45" />
+          <stop offset="0%" stopColor="#48CAE4" stopOpacity="0.4" />
           <stop offset="100%" stopColor="#45C7DF" stopOpacity="0" />
         </linearGradient>
       </defs>
       <polygon points={area} fill="url(#spark-fill)" />
-      <polyline points={line} fill="none" stroke="#7BE0F2" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <motion.polyline
+        points={line}
+        fill="none"
+        stroke="#0096C7"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 1.4, ease: "easeOut" }}
+      />
       <circle cx={lx} cy={ly} r="3.5" fill="#fff" stroke="#45C7DF" strokeWidth="2" />
     </svg>
   );
@@ -109,14 +157,16 @@ function Donut({ rows, total }: { rows: Array<{ label: string; value: number; co
           rows.map((row) => {
             const len = (row.value / total) * c;
             const el = (
-              <circle
+              <motion.circle
+                initial={{ opacity: 0, strokeWidth: 4 }}
+                animate={{ opacity: 1, strokeWidth: 16 }}
+                transition={{ duration: 0.6, delay: 0.2 }}
                 key={row.label}
                 cx="70"
                 cy="70"
                 r={r}
                 fill="none"
                 stroke={row.color}
-                strokeWidth="16"
                 strokeDasharray={`${Math.max(len - 2, 0)} ${c}`}
                 strokeDashoffset={-offset}
               />
@@ -191,27 +241,49 @@ export default function AdminAnalyticsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       {/* header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-[#149BB5]">
-            <span className="h-2 w-2 rounded-full bg-[#45C7DF]" />
-            ADMIN · MARKET PULSE
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#00252D] md:text-4xl">
-            Analytics<span className="text-[#45C7DF]">.</span>
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">How Bechedaw is trading, powered by MongoDB aggregations.</p>
+      <section className="relative overflow-hidden rounded-[2rem] bg-linear-to-br from-[#DDF6FB] via-white to-[#FFF2DC] p-6 ring-1 ring-[#D7EEF4] md:p-8">
+        {["-top-20 -right-10 size-64 bg-[#48CAE4]/30", "-bottom-24 left-1/4 size-56 bg-pink-300/25", "top-4 left-1/2 size-40 bg-amber-300/30"].map((blob, i) => (
+          <motion.div
+            key={blob}
+            aria-hidden
+            className={`pointer-events-none absolute rounded-full blur-3xl ${blob}`}
+            animate={reduce ? undefined : { x: [0, 30, -20, 0], y: [0, -20, 16, 0] }}
+            transition={{ duration: 12 + i * 3, repeat: Infinity, ease: "easeInOut" }}
+          />
+        ))}
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <motion.div initial={reduce ? false : { opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
+            <p className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold tracking-[0.18em] text-[#087F98] shadow-sm">ADMIN · MARKET PULSE</p>
+            <h1 className="mt-3 text-3xl font-black tracking-tight text-[#00252D] md:text-5xl">
+              Market{" "}
+              <span className="bg-linear-to-r from-[#0096C7] via-violet-500 to-pink-500 bg-clip-text text-transparent">analytics</span>
+            </h1>
+            <p className="mt-2 text-sm text-slate-600">How Bechedaw is trading right now.</p>
+          </motion.div>
+
+          {/* live equaliser */}
+          <div aria-hidden className="hidden h-16 items-end gap-1.5 lg:flex">
+            {[40, 70, 52, 90, 62, 100, 76, 58].map((height, i) => (
+              <motion.span
+                key={i}
+                className="w-3 origin-bottom rounded-t-full bg-linear-to-t from-[#0096C7] to-[#90E0EF]"
+                style={{ height: `${height}%` }}
+                animate={reduce ? undefined : { scaleY: [1, 0.45, 1] }}
+                transition={{ duration: 1.6, delay: i * 0.14, repeat: Infinity, ease: "easeInOut" }}
+              />
+            ))}
+          </div>
+
+          <Button
+            className="h-11 rounded-full bg-linear-to-r from-[#0096C7] to-[#48CAE4] px-6 font-bold text-white shadow-md shadow-[#48CAE4]/40 hover:brightness-110"
+            onClick={() => setReloadKey((key) => key + 1)}
+            disabled={loading}
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          className="h-10 rounded-xl border-[#B9E8F0] text-[#087F98] hover:bg-[#EAF9FC]"
-          onClick={() => setReloadKey((key) => key + 1)}
-          disabled={loading}
-        >
-          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
-      </div>
+      </section>
 
       {loading && !data ? (
         <div className="space-y-6" aria-busy="true">
@@ -232,60 +304,85 @@ export default function AdminAnalyticsPage() {
 
       {data && insights ? (
         <>
-          {/* hero: revenue + sparkline + mini stats */}
-          <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#002F39] via-[#003F4D] to-[#0A7F98] p-6 text-white shadow-lg shadow-[#00252D]/15 md:p-8">
-            <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full bg-[#45C7DF]/20 blur-3xl" />
-            <div className="relative grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
-              <div>
-                <p className="text-xs font-bold tracking-[0.2em] text-[#7BE0F2]">TOTAL REVENUE</p>
-                <p className="mt-3 text-4xl font-black tracking-tight tabular-nums md:text-6xl">
-                  {formatMoney(data.summary.totalRevenue)}
+          {/* revenue + people */}
+          <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+            <motion.section
+              initial={reduce ? false : { opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="relative overflow-hidden rounded-3xl border border-[#B9E8F0] bg-linear-to-br from-white to-[#E6F9FC] p-6 shadow-sm md:p-8"
+            >
+              <Wallet aria-hidden className="absolute -top-4 -right-4 size-36 -rotate-12 text-[#0096C7]/10" />
+              <div className="relative">
+                <p className="text-xs font-bold tracking-[0.2em] text-[#087F98]">TOTAL REVENUE</p>
+                <p className="mt-3 text-4xl font-black tracking-tight text-[#00252D] tabular-nums md:text-6xl">
+                  <CountUp value={data.summary.totalRevenue} format={formatMoney} />
                 </p>
-                <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/70">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
+                <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700">
                     <ArrowUpRight className="h-3.5 w-3.5" />
                     {nf.format(data.summary.soldListings)} sold
                   </span>
                   <span>across {nf.format(data.summary.totalOrders)} orders</span>
                 </p>
-                <div className="mt-6 max-w-sm">
-                  <p className="mb-1 text-[11px] font-semibold tracking-wider text-white/60 uppercase">Orders, last months</p>
+                <div className="mt-6">
+                  <p className="mb-1 text-[11px] font-bold tracking-wider text-slate-500 uppercase">Orders, last months</p>
                   <Sparkline values={data.monthlyOrders.map((row) => row.count)} />
                 </div>
               </div>
+            </motion.section>
 
-              <div className="grid grid-cols-3 gap-3 lg:grid-cols-1">
-                {[
-                  { icon: Users, label: "Users", value: nf.format(data.summary.totalUsers), note: `${data.summary.pendingApplications} pending applications` },
-                  { icon: Store, label: "Sellers", value: nf.format(data.summary.totalSellers), note: `${data.summary.approvedSellers} approved · ${data.summary.pendingSellers} pending` },
-                  { icon: ShoppingBag, label: "Active listings", value: nf.format(data.summary.activeListings), note: "live right now" },
-                ].map(({ icon: Icon, label, value, note }) => (
-                  <div key={label} className="rounded-2xl border border-white/10 bg-white/8 p-4 backdrop-blur-sm">
-                    <div className="flex items-center justify-between">
-                      <p className="text-[11px] font-semibold tracking-wider text-white/65 uppercase">{label}</p>
-                      <Icon className="h-4 w-4 text-[#7BE0F2]" aria-hidden />
-                    </div>
-                    <p className="mt-1.5 text-2xl font-extrabold tabular-nums">{value}</p>
-                    <p className="mt-0.5 text-[11px] leading-4 text-white/60">{note}</p>
+            <div className="grid gap-4">
+              {[
+                { icon: Users, label: "Users", value: data.summary.totalUsers, note: `${data.summary.pendingApplications} pending applications`, card: "from-violet-100 border-violet-200", badge: "bg-violet-500" },
+                { icon: Store, label: "Sellers", value: data.summary.totalSellers, note: `${data.summary.approvedSellers} approved · ${data.summary.pendingSellers} pending`, card: "from-amber-100 border-amber-200", badge: "bg-amber-500" },
+                { icon: ShoppingBag, label: "Active listings", value: data.summary.activeListings, note: "live right now", card: "from-emerald-100 border-emerald-200", badge: "bg-emerald-500" },
+              ].map(({ icon: Icon, label, value, note, card, badge }, i) => (
+                <motion.div
+                  key={label}
+                  initial={reduce ? false : { opacity: 0, x: 32 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  whileHover={reduce ? undefined : { x: -6 }}
+                  transition={{ type: "spring", stiffness: 220, damping: 18, delay: reduce ? 0 : i * 0.1 }}
+                  className={`flex items-center gap-4 rounded-3xl rounded-tr-none border bg-linear-to-r to-white p-4 shadow-sm ${card}`}
+                >
+                  <span className={`grid size-12 shrink-0 place-items-center rounded-2xl rounded-tr-none text-white shadow ${badge}`}>
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">{label}</p>
+                    <p className="truncate text-xs text-slate-500">{note}</p>
                   </div>
-                ))}
-              </div>
+                  <p className="text-3xl font-black text-[#00252D] tabular-nums">
+                    <CountUp value={value} format={(n) => nf.format(n)} />
+                  </p>
+                </motion.div>
+              ))}
             </div>
-          </section>
+          </div>
 
-          {/* insight strip (computed from the data above) */}
+          {/* insight strip (computed from the data above), shaped like price tags */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { label: "Busiest month", value: insights.busiest, note: "most orders" },
-              { label: "Orders per listing", value: insights.ordersPerListing, note: "demand vs supply" },
-              { label: "Sold share", value: insights.soldShare, note: "sold of sold + active" },
-              { label: "Seller approval rate", value: insights.approvalRate, note: "reviewed applications" },
-            ].map((item) => (
-              <div key={item.label} className="rounded-2xl border border-[#E0E9EC] bg-[#FAFCFD] px-4 py-3">
-                <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">{item.label}</p>
-                <p className="mt-1 text-xl font-extrabold text-[#00252D] tabular-nums">{item.value}</p>
-                <p className="text-[11px] text-slate-400">{item.note}</p>
-              </div>
+              { label: "Busiest month", value: insights.busiest, note: "most orders", icon: CalendarDays, color: "text-[#0096C7]" },
+              { label: "Orders per listing", value: insights.ordersPerListing, note: "demand vs supply", icon: Repeat, color: "text-violet-500" },
+              { label: "Sold share", value: insights.soldShare, note: "sold of sold + active", icon: Percent, color: "text-amber-500" },
+              { label: "Seller approval rate", value: insights.approvalRate, note: "reviewed applications", icon: CheckCircle2, color: "text-emerald-500" },
+            ].map(({ label, value, note, icon: Icon, color }, i) => (
+              <motion.div
+                key={label}
+                initial={reduce ? false : { opacity: 0, rotate: -6, y: 18 }}
+                animate={{ opacity: 1, rotate: 0, y: 0 }}
+                whileHover={reduce ? undefined : { rotate: i % 2 ? 2 : -2, y: -4 }}
+                transition={{ type: "spring", stiffness: 240, damping: 14, delay: reduce ? 0 : 0.2 + i * 0.08 }}
+                className="relative rounded-2xl rounded-tr-[2rem] border-2 border-dashed border-[#B9E8F0] bg-white px-4 py-3"
+              >
+                <span aria-hidden className="absolute top-3 right-3 size-3 rounded-full border-2 border-[#48CAE4] bg-[#F4FAFC]" />
+                <Icon aria-hidden className={`size-5 ${color}`} />
+                <p className="mt-2 text-[11px] font-bold tracking-wider text-slate-500 uppercase">{label}</p>
+                <p className="mt-1 text-xl font-black text-[#00252D] tabular-nums">{value}</p>
+                <p className="text-[11px] text-slate-400">{note}</p>
+              </motion.div>
             ))}
           </div>
 
@@ -353,7 +450,7 @@ export default function AdminAnalyticsPage() {
                       <li key={row.name} className="flex items-center gap-3">
                         <span
                           className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-black ${
-                            index === 0 ? "bg-[#45C7DF] text-[#002F39]" : "bg-[#EEF4F6] text-slate-500"
+                            index === 0 ? "bg-amber-400 text-white" : "bg-[#DDF6FB] text-[#087F98]"
                           }`}
                         >
                           {index + 1}
@@ -365,7 +462,7 @@ export default function AdminAnalyticsPage() {
                           </div>
                           <div className="h-2 overflow-hidden rounded-full bg-[#EEF4F6]">
                             <motion.div
-                              className="h-full rounded-full bg-linear-to-r from-[#0E7C99] to-[#45C7DF]"
+                              className="h-full rounded-full bg-linear-to-r from-[#0096C7] via-violet-400 to-pink-400"
                               initial={reduce ? false : { width: 0 }}
                               animate={{ width: `${Math.round((row.count / max) * 100)}%` }}
                               transition={{ duration: 0.7, delay: index * 0.06, ease: "easeOut" }}
@@ -434,8 +531,8 @@ function MonthlyColumns({
   return (
     <div>
       <div className="mb-4 flex gap-4 text-xs text-slate-600">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#B9E8F0]" />Listings</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#0E7C99]" />Orders</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-violet-300" />Listings</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#0096C7]" />Orders</span>
       </div>
       <div className="overflow-x-auto pb-1">
         <div className="flex min-w-max items-end gap-3 border-b border-[#E0E9EC] px-1" style={{ height: CHART_H + 8 }}>
@@ -445,8 +542,8 @@ function MonthlyColumns({
             return (
               <div key={month} className="flex w-11 items-end justify-center gap-1" title={`${monthLabel(month)}: ${l} listings, ${o} orders`}>
                 {[
-                  { v: l, cls: "bg-[#B9E8F0]" },
-                  { v: o, cls: "bg-[#0E7C99]" },
+                  { v: l, cls: "bg-linear-to-t from-violet-300 to-violet-200" },
+                  { v: o, cls: "bg-linear-to-t from-[#0096C7] to-[#48CAE4]" },
                 ].map((bar, j) => (
                   <div key={j} className="flex w-4 flex-col items-center justify-end" style={{ height: CHART_H }}>
                     <span className="mb-1 text-[10px] font-semibold text-slate-500 tabular-nums">{bar.v || ""}</span>

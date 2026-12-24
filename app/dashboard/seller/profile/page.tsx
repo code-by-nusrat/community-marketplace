@@ -178,18 +178,26 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void handleFile(e)} className="sr-only" tabIndex={-1} aria-hidden />
 
       {/* hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#002F39] via-[#00404F] to-[#0A7F98] text-white shadow-lg shadow-[#00252D]/15">
-        <div aria-hidden className="absolute -top-20 -right-12 h-64 w-64 rounded-full bg-[#45C7DF]/20" />
-        <div aria-hidden className="absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-[#45C7DF]/10" />
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.07]"
-          style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "18px 18px" }}
-        />
+      <section className="relative overflow-hidden rounded-[2rem] bg-linear-to-br from-[#DDF6FB] via-white to-[#FFF2DC] text-[#00252D] ring-1 ring-[#D7EEF4]">
+        {["-top-20 -right-10 size-64 bg-[#48CAE4]/30", "-bottom-24 left-1/4 size-56 bg-pink-300/25", "top-4 left-1/2 size-40 bg-amber-300/30"].map((blob, i) => (
+          <motion.div
+            key={blob}
+            aria-hidden
+            className={`pointer-events-none absolute rounded-full blur-3xl ${blob}`}
+            animate={reduce ? undefined : { x: [0, 30, -20, 0], y: [0, -20, 16, 0] }}
+            transition={{ duration: 12 + i * 3, repeat: Infinity, ease: "easeInOut" }}
+          />
+        ))}
 
         <div className="relative flex flex-wrap items-center gap-6 p-6 md:p-8">
           <div className="relative">
-            <div className="relative size-28 overflow-hidden rounded-3xl rounded-tr-none bg-[#0A7F98] ring-4 ring-[#45C7DF]/50">
+            <motion.div
+              aria-hidden
+              className="absolute -inset-2 rounded-[2rem] rounded-tr-none border-2 border-dashed border-[#48CAE4]"
+              animate={reduce ? undefined : { opacity: [0.4, 1, 0.4], scale: [1, 1.04, 1] }}
+              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+            />
+            <div className="relative size-28 overflow-hidden rounded-3xl rounded-tr-none bg-[#48CAE4] text-white ring-4 ring-white">
               <span className="absolute inset-0 grid place-items-center text-4xl font-black">{initialsOf(name, user.email ?? "")}</span>
               {previewImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -207,23 +215,23 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-[#7BE0F2]">
+            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-[#087F98]">
               <Sparkles className="h-3.5 w-3.5" /> SELLER PROFILE
             </p>
-            <h1 className="mt-1 truncate text-3xl font-black tracking-tight md:text-4xl">{name || "Your name"}</h1>
-            <p className="mt-0.5 flex items-center gap-2 truncate text-[#BFF3FB]">
+            <h1 className="mt-1 truncate bg-linear-to-r from-[#0096C7] via-violet-500 to-pink-500 bg-clip-text pb-1 text-3xl font-black tracking-tight text-transparent md:text-4xl">{name || "Your name"}</h1>
+            <p className="mt-0.5 flex items-center gap-2 truncate font-semibold text-[#24434C]">
               <Building2 className="h-4 w-4 shrink-0" />
               <span className="truncate">{businessName || "Your business name"}</span>
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#45C7DF]/20 px-3 py-1 text-[#BFF3FB]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-emerald-700">
                 <ShieldCheck className="h-3.5 w-3.5" /> Approved seller
               </span>
               {application ? (
-                <span className="rounded-full bg-white/10 px-3 py-1 text-white/80">Applied {formatDate(application.createdAt)}</span>
+                <span className="rounded-full bg-white px-3 py-1 text-slate-600 shadow-sm">Applied {formatDate(application.createdAt)}</span>
               ) : null}
               {phone ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-white/80">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-slate-600 shadow-sm">
                   <Phone className="h-3.5 w-3.5" /> {phone}
                 </span>
               ) : null}
@@ -233,13 +241,13 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
           {/* completeness ring */}
           <div className="relative grid size-28 shrink-0 place-items-center" role="img" aria-label={`Profile ${percent}% complete`}>
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
-              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="9" />
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#D7EEF4" strokeWidth="9" />
               <motion.circle
                 cx="50"
                 cy="50"
                 r="42"
                 fill="none"
-                stroke="#7BE0F2"
+                stroke="#0096C7"
                 strokeWidth="9"
                 strokeLinecap="round"
                 initial={reduce ? false : { pathLength: 0 }}
@@ -249,7 +257,7 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
             </svg>
             <div className="text-center">
               <p className="text-2xl font-black tabular-nums">{percent}%</p>
-              <p className="text-[10px] font-bold tracking-wider text-[#BFF3FB]">COMPLETE</p>
+              <p className="text-[10px] font-bold tracking-wider text-[#087F98]">COMPLETE</p>
             </div>
           </div>
         </div>
@@ -275,7 +283,7 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
                   onKeyDown={onTabKey}
                   className={`relative flex items-center gap-3 px-5 py-4 text-left transition-colors ${selected ? "bg-white" : "hover:bg-white/60"}`}
                 >
-                  <span className={`grid size-10 place-items-center rounded-xl transition-colors ${selected ? "bg-[#002F39] text-[#45C7DF]" : "bg-[#E1F3F7] text-[#159BB5]"}`}>
+                  <span className={`grid size-10 place-items-center rounded-xl transition-colors ${selected ? "bg-linear-to-br from-[#0096C7] to-[#48CAE4] text-white" : "bg-[#E1F3F7] text-[#159BB5]"}`}>
                     <Icon className="h-5 w-5" />
                   </span>
                   <span>
@@ -352,8 +360,8 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
                     <p className="text-sm font-bold text-[#00252D]">Profile image</p>
                     <p className="mt-0.5 text-xs text-slate-500">JPG, PNG or WebP, up to 15 MB. It is cropped to a square.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button type="button" onClick={() => fileRef.current?.click()} className="h-9 rounded-xl bg-[#002F39] px-4 text-white hover:bg-[#004653]">
-                        <Upload className="mr-2 h-4 w-4 text-[#45C7DF]" /> {previewImage ? "Change image" : "Upload image"}
+                      <Button type="button" onClick={() => fileRef.current?.click()} className="h-9 rounded-xl bg-linear-to-r from-[#0096C7] to-[#48CAE4] font-bold text-white shadow-md shadow-[#48CAE4]/40 hover:brightness-110 px-4">
+                        <Upload className="mr-2 h-4 w-4" /> {previewImage ? "Change image" : "Upload image"}
                       </Button>
                       {previewImage ? (
                         <Button type="button" variant="outline" onClick={() => setImage("")} className="h-9 rounded-xl border-[#DFE9EC] px-4 text-slate-600">
@@ -402,9 +410,9 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
             <Button
               onClick={() => void handleSave()}
               disabled={saving}
-              className="h-11 rounded-xl bg-[#002F39] px-6 text-white hover:bg-[#004653] disabled:opacity-60"
+              className="h-11 rounded-xl bg-linear-to-r from-[#0096C7] to-[#48CAE4] font-bold text-white shadow-md shadow-[#48CAE4]/40 hover:brightness-110 px-6 disabled:opacity-60"
             >
-              <Check className="mr-2 h-4 w-4 text-[#45C7DF]" /> {saving ? "Saving..." : "Save changes"}
+              <Check className="mr-2 h-4 w-4" /> {saving ? "Saving..." : "Save changes"}
             </Button>
             <p className="text-xs text-slate-500">Saves both tabs.</p>
             {message ? (
@@ -418,16 +426,16 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
           </div>
         </div>
 
-        {/* side: checklist + buyer preview */}
+        {/* side: checklist + user preview */}
         <aside className="space-y-6 lg:sticky lg:top-6">
-          <section className="rounded-3xl border border-[#D9EDF1] bg-white p-5 shadow-sm">
+          <section className="rounded-3xl border border-t-4 border-[#D9EDF1] border-t-violet-400 bg-white p-5 shadow-sm">
             <h2 className="flex items-center gap-2 text-sm font-bold text-[#00252D]">
               <FileText className="h-4 w-4 text-[#159BB5]" /> Profile checklist
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">{doneCount} of {checklist.length} done</p>
             <ul className="mt-4 space-y-1.5">
-              {checklist.map((item) => (
-                <li key={item.label}>
+              {checklist.map((item, i) => (
+                <motion.li key={item.label} initial={reduce ? false : { opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.08 }}>
                   <button
                     type="button"
                     onClick={() => setTab(item.tab)}
@@ -438,13 +446,13 @@ function SellerProfileWorkspace({ user }: { user: SellerUser }) {
                     </span>
                     <span className={item.done ? "text-slate-400 line-through" : "font-medium text-[#24434C]"}>{item.label}</span>
                   </button>
-                </li>
+                </motion.li>
               ))}
             </ul>
           </section>
 
           <section className="overflow-hidden rounded-3xl border border-[#D9EDF1] bg-white shadow-sm">
-            <p className="bg-[#E8F9FC] px-5 py-2.5 text-[11px] font-bold tracking-[0.16em] text-[#087F98]">HOW BUYERS SEE YOU</p>
+            <p className="bg-[#E8F9FC] px-5 py-2.5 text-[11px] font-bold tracking-[0.16em] text-[#087F98]">HOW USERS SEE YOU</p>
             <div className="p-5">
               <div className="flex items-center gap-3">
                 <div className="relative size-12 shrink-0 overflow-hidden rounded-xl rounded-tr-none bg-[#0A7F98] text-white">

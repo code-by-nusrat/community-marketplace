@@ -7,7 +7,7 @@ const benefits = [
   { icon: BadgeCheck, title: "Verified Sellers", text: "Every seller is approved by an admin before they can list." },
   { icon: ClipboardCheck, title: "Moderated Listings", text: "Listings are reviewed first, so you see genuine products." },
   { icon: CreditCard, title: "Secure Payments", text: "Pay online through a trusted gateway, verified on our server." },
-  { icon: Star, title: "Community Reviews", text: "Real buyer ratings build a trust score for each seller." },
+  { icon: Star, title: "Community Reviews", text: "Real user ratings build a trust score for each seller." },
   { icon: Bot, title: "AI Shopping Assistant", text: "Describe what you need and get matches from real listings." },
 ]
 

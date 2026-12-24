@@ -1,229 +1,125 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowRight, Home, Search, Tag } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, Home, Search } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+const DIGITS = [
+  { value: "4", from: "#0096C7", to: "#22D3EE" },
+  { value: "0", from: "#DB2777", to: "#A855F7" },
+  { value: "4", from: "#F97316", to: "#FBBF24" },
+];
+
+const CONFETTI = ["#0096C7", "#8B5CF6", "#F97316", "#059669", "#DB2777", "#2563EB"];
 
 /**
- * Bechedaw 404: the missing page is shown as a listing that has already
- * been sold. Needs: npm i framer-motion
+ * Bechedaw 404: three swinging price tags, a magnifying glass searching
+ * for the lost page.
  */
 export default function NotFound() {
-  const reduce = useReducedMotion();
-
-  const container: Variants = {
-    hidden: {},
-    show: { transition: { staggerChildren: reduce ? 0 : 0.1, delayChildren: 0.1 } },
-  };
-  const rise: Variants = {
-    hidden: { opacity: 0, y: reduce ? 0 : 22 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: "easeOut" } },
-  };
+  const still = Boolean(useReducedMotion());
 
   return (
-    <main className="relative flex min-h-[80vh] items-center justify-center overflow-hidden bg-[#F6FAFB] px-6 py-16">
-      {/* drifting background shapes */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#45C7DF]/15 blur-3xl"
-        animate={reduce ? undefined : { x: [0, 40, 0], y: [0, 30, 0] }}
-        transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute -right-20 -bottom-24 h-80 w-80 rounded-full bg-[#149BB5]/10 blur-3xl"
-        animate={reduce ? undefined : { x: [0, -40, 0], y: [0, -30, 0] }}
-        transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-      />
-
-      <div className="relative grid w-full max-w-5xl items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
-        {/* Left: message, staggered in */}
+    <main className="relative flex min-h-[80vh] flex-col items-center justify-center overflow-hidden bg-linear-to-br from-[#FFF2DC] via-white to-[#DDF6FB] px-5 py-12 text-center">
+      {["-top-24 -left-24 bg-cyan-300/45", "-right-24 top-1/4 bg-pink-300/45", "bottom-0 left-1/4 bg-amber-300/45"].map((blob, index) => (
         <motion.div
-          className="text-center lg:text-left"
-          variants={container}
-          initial="hidden"
-          animate="show"
-        >
-          <motion.p
-            variants={rise}
-            className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-[#149BB5]"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#45C7DF] opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#45C7DF]" />
-            </span>
-            ERROR 404 · LISTING NOT FOUND
-          </motion.p>
+          key={blob}
+          aria-hidden
+          className={`pointer-events-none absolute h-80 w-80 rounded-full blur-3xl ${blob}`}
+          animate={still ? undefined : { x: [0, 80, -60, 0], y: [0, -60, 40, 0], scale: [1, 1.25, 0.9, 1] }}
+          transition={{ duration: 10 + index * 2, repeat: Infinity, ease: "easeInOut" }}
+        />
+      ))}
 
-          <motion.h1
-            variants={rise}
-            className="mt-4 text-4xl font-extrabold tracking-tight text-[#00252D] md:text-5xl"
-          >
-            Someone already bought this page<span className="text-[#45C7DF]">.</span>
-          </motion.h1>
+      {/* confetti */}
+      {Array.from({ length: 18 }).map((_, index) => (
+        <motion.span
+          key={index}
+          aria-hidden
+          className="pointer-events-none absolute h-3 w-2 rounded-sm"
+          style={{ left: `${(index * 53) % 100}%`, top: `${(index * 37) % 80}%`, backgroundColor: CONFETTI[index % CONFETTI.length] }}
+          animate={still ? undefined : { y: [0, 40, 0], rotate: [0, 180, 360], opacity: [0.3, 1, 0.3] }}
+          transition={{ duration: 3 + (index % 4), delay: index * 0.15, repeat: Infinity, ease: "easeInOut" }}
+        />
+      ))}
 
-          <motion.p
-            variants={rise}
-            className="mx-auto mt-4 max-w-md text-sm leading-7 text-slate-600 lg:mx-0"
-          >
-            The link you followed is gone, moved, or never existed. Good news: the marketplace
-            is full of fresh listings from your community.
-          </motion.p>
-
-          <motion.div variants={rise} className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
-            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
-              <Link
-                href="/"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#002F39] px-5 text-sm font-semibold text-white transition hover:bg-[#004653]"
-              >
-                <Home className="h-4 w-4" /> Go home
-              </Link>
-            </motion.div>
-            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
-              <Button
-                nativeButton={false}
-                render={<Link href="/listings" />}
-                variant="outline"
-                className="h-11 rounded-xl border-[#B9E8F0] px-5 text-[#087F98] hover:bg-[#EAF9FC]"
-              >
-                <Search className="mr-2 h-4 w-4" /> Browse listings
-              </Button>
-            </motion.div>
-          </motion.div>
-
-          <motion.div
-            variants={rise}
-            className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm lg:justify-start"
-          >
-            <Link href="/categories" className="group inline-flex items-center gap-1 font-semibold text-[#087F98] hover:underline">
-              Shop by category
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-            </Link>
-            <Link href="/contact" className="group inline-flex items-center gap-1 font-semibold text-[#087F98] hover:underline">
-              Tell us about a broken link
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-            </Link>
-          </motion.div>
-        </motion.div>
-
-        {/* Right: the "sold" listing card hangs in, then floats */}
-        <div className="relative mx-auto w-full max-w-sm">
-          <motion.div
-            style={{ transformOrigin: "50% 0%" }}
-            initial={reduce ? false : { opacity: 0, y: -60, rotate: -10 }}
-            animate={{ opacity: 1, y: 0, rotate: 2 }}
-            transition={{ type: "spring", stiffness: 90, damping: 9, delay: 0.25 }}
-            whileHover={{ rotate: 0, scale: 1.02 }}
-          >
+      {/* 404 as hanging price tags */}
+      <div className="relative">
+        <span aria-hidden className="absolute -inset-x-6 top-0 border-t-2 border-[#0A7F98]/50" />
+        <div aria-label="404" role="img" className="flex gap-3 sm:gap-6">
+          {DIGITS.map(({ value, from, to }, index) => (
             <motion.div
-              animate={reduce ? undefined : { y: [0, -8, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
-              className="rounded-3xl border border-[#D9EDF1] bg-white p-4 shadow-xl shadow-[#00252D]/10"
+              key={index}
+              aria-hidden
+              className="flex origin-top flex-col items-center"
+              initial={still ? false : { opacity: 0, y: -80 }}
+              animate={still ? { opacity: 1 } : { opacity: 1, y: 0, rotate: [-8, 8, -8] }}
+              transition={{
+                y: { type: "spring", stiffness: 120, damping: 9, delay: index * 0.2 },
+                rotate: { duration: 2.6 + index * 0.5, repeat: Infinity, ease: "easeInOut" },
+                opacity: { duration: 0.3, delay: index * 0.2 },
+              }}
             >
-              {/* image area with giant 404 */}
-              <div className="relative grid h-52 place-items-center overflow-hidden rounded-2xl bg-linear-to-br from-[#002F39] via-[#004653] to-[#0A7F98]">
-                {/* shine sweep */}
-                {!reduce && (
-                  <motion.span
-                    aria-hidden
-                    className="absolute inset-y-0 -left-1/3 w-1/4 -skew-x-12 bg-white/10"
-                    animate={{ x: ["0%", "600%"] }}
-                    transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 3.5, ease: "easeInOut" }}
-                  />
-                )}
-
-                <div className="flex items-center gap-2 text-7xl font-black text-white/95 select-none">
-                  <motion.span
-                    initial={reduce ? false : { opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.7, duration: 0.5 }}
-                  >
-                    4
-                  </motion.span>
-
-                  {/* the zero: a price tag that swings on its string */}
-                  <motion.span
-                    style={{ transformOrigin: "50% 8%" }}
-                    initial={reduce ? false : { opacity: 0, scale: 0.4 }}
-                    animate={
-                      reduce
-                        ? { opacity: 1, scale: 1 }
-                        : { opacity: 1, scale: 1, rotate: [0, 12, -9, 6, -3, 0] }
-                    }
-                    transition={{
-                      opacity: { delay: 0.8, duration: 0.3 },
-                      scale: { delay: 0.8, type: "spring", stiffness: 200, damping: 12 },
-                      rotate: { delay: 1.1, duration: 1.8, ease: "easeOut", repeat: Infinity, repeatDelay: 4 },
-                    }}
-                    className="relative grid h-20 w-20 place-items-center rounded-full bg-[#45C7DF] text-[#002F39]"
-                  >
-                    <span className="absolute top-2 h-3 w-3 rounded-full bg-[#004653]" />
-                    <Tag className="mt-3 h-9 w-9" strokeWidth={2.5} />
-                  </motion.span>
-
-                  <motion.span
-                    initial={reduce ? false : { opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.9, duration: 0.5 }}
-                  >
-                    4
-                  </motion.span>
-                </div>
-
-                {/* SOLD stamp slams down */}
-                <motion.span
-                  initial={reduce ? false : { opacity: 0, scale: 2.6, rotate: -30 }}
-                  animate={{ opacity: 1, scale: 1, rotate: -12 }}
-                  transition={{ delay: 1.5, type: "spring", stiffness: 350, damping: 16 }}
-                  className="absolute right-3 bottom-4 rounded-md border-2 border-white/90 px-3 py-1 text-lg font-black tracking-[0.2em] text-white/95"
-                >
-                  SOLD
-                </motion.span>
-              </div>
-
-              {/* listing details */}
-              <div className="space-y-3 px-1 pt-4 pb-1">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-[#00252D]">The page you were looking for</p>
-                    <p className="mt-0.5 text-xs text-slate-500">Listing #404 · Location unknown</p>
-                  </div>
-                  <motion.span
-                    animate={reduce ? undefined : { scale: [1, 1.08, 1] }}
-                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                    className="rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600"
-                  >
-                    Unavailable
-                  </motion.span>
-                </div>
-
-                <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-extrabold text-slate-300 line-through">৳ 404</span>
-                  <span className="text-sm font-semibold text-[#149BB5]">Priceless, but gone</span>
-                </div>
-
-                <div className="h-px bg-[#E6F0F3]" />
-                <p className="text-xs leading-5 text-slate-500">
-                  Seller note: “Sold to the fastest buyer. Check the address, or try our latest listings.”
-                </p>
-              </div>
+              <span className="h-10 w-0.5 bg-[#0A7F98]/60" />
+              <span
+                className="relative grid h-32 w-24 place-items-center rounded-3xl rounded-t-[3rem] text-7xl font-black text-white shadow-2xl sm:h-44 sm:w-32 sm:text-8xl"
+                style={{ background: `linear-gradient(150deg, ${from}, ${to})` }}
+              >
+                <span className="absolute top-3 h-4 w-4 rounded-full bg-white" />
+                {value}
+              </span>
             </motion.div>
-          </motion.div>
-
-          {/* corner tag pops in */}
-          <motion.span
-            aria-hidden
-            initial={reduce ? false : { opacity: 0, scale: 0, rotate: -40 }}
-            animate={{ opacity: 1, scale: 1, rotate: -6 }}
-            transition={{ delay: 1.9, type: "spring", stiffness: 260, damping: 12 }}
-            className="absolute -top-3 -left-2 rounded-lg bg-[#45C7DF] px-3 py-1 text-[11px] font-extrabold tracking-wider text-[#002F39] shadow-md"
-          >
-            BECHA DAO!
-          </motion.span>
+          ))}
         </div>
+
+        {/* magnifying glass looking for the page */}
+        <motion.span
+          aria-hidden
+          className="absolute top-20 left-0 grid h-20 w-20 place-items-center rounded-full border-[6px] border-[#00252D] bg-white/30 backdrop-blur-[2px] after:absolute after:-right-5 after:-bottom-4 after:h-3 after:w-9 after:rotate-45 after:rounded-full after:bg-[#00252D]"
+          animate={still ? undefined : { x: [0, 110, 220, 110, 0], y: [0, 40, -10, 50, 0] }}
+          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        />
       </div>
+
+      <motion.div
+        initial={still ? false : { opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.5 }}
+        className="relative mt-10 max-w-xl"
+      >
+        <h1 className="text-3xl font-black tracking-tight text-[#00252D] sm:text-5xl">
+          Oops, this item{" "}
+          <span className="bg-linear-to-r from-[#0096C7] via-violet-500 to-pink-500 bg-clip-text text-transparent">
+            walked away
+          </span>
+        </h1>
+        <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-slate-600">
+          The link you followed is gone, moved, or never existed. Good news: the marketplace is
+          full of fresh listings from your community.
+        </p>
+
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Link href="/" className="inline-flex h-12 items-center gap-2 rounded-full bg-linear-to-r from-[#0096C7] to-[#48CAE4] px-7 text-sm font-bold text-white shadow-lg shadow-cyan-500/40 transition hover:-translate-y-1">
+            <Home className="h-4 w-4" aria-hidden /> Go home
+          </Link>
+          <Link href="/listings" className="inline-flex h-12 items-center gap-2 rounded-full bg-linear-to-r from-[#DB2777] to-[#A855F7] px-7 text-sm font-bold text-white shadow-lg shadow-pink-500/40 transition hover:-translate-y-1">
+            <Search className="h-4 w-4" aria-hidden /> Browse listings
+          </Link>
+        </div>
+
+        <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+          {[
+            { href: "/categories", label: "Shop by category" },
+            { href: "/contact", label: "Tell us about a broken link" },
+          ].map((link) => (
+            <Link key={link.href} href={link.href} className="group inline-flex items-center gap-1 font-bold text-[#087F98] hover:underline">
+              {link.label}
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1.5" aria-hidden />
+            </Link>
+          ))}
+        </div>
+      </motion.div>
+
     </main>
   );
 }

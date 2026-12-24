@@ -1,3 +1,4 @@
+
 import { randomUUID } from "node:crypto";
 
 import { hashPassword } from "better-auth/crypto";
@@ -7,7 +8,9 @@ const uri = process.env.MONGODB_URI;
 const dbName = process.env.MONGODB_DB ?? "marketPlaceDB";
 
 if (!uri) {
-  throw new Error("MONGODB_URI is required. Run `npm run seed` from client/ with a valid .env file.");
+  throw new Error(
+    "MONGODB_URI is required. Run `npm run seed` from client/ with a valid .env file.",
+  );
 }
 
 const client = new MongoClient(uri);
@@ -34,6 +37,7 @@ async function upsertUser(
 ) {
   const existing = (await users.findOne({ email: input.email })) as Document | null;
   const timestamp = now();
+
   const base = {
     name: input.name,
     role: input.role,
@@ -48,11 +52,13 @@ async function upsertUser(
   };
 
   let userId: string;
+
   if (existing) {
     userId = String(existing.id ?? existing._id);
     await users.updateOne({ email: input.email }, { $set: base });
   } else {
     userId = randomUUID();
+
     await users.insertOne({
       id: userId,
       email: input.email,
@@ -62,7 +68,11 @@ async function upsertUser(
     });
   }
 
-  const credential = await accounts.findOne({ userId, providerId: "credential" });
+  const credential = await accounts.findOne({
+    userId,
+    providerId: "credential",
+  });
+
   if (!credential) {
     await accounts.insertOne({
       id: randomUUID(),
@@ -80,14 +90,15 @@ async function upsertUser(
 
 async function main() {
   await client.connect();
+
   const db = client.db(dbName);
+
   const users = db.collection("user");
   const accounts = db.collection("account");
   const categories = db.collection("categories");
   const listings = db.collection("listings");
   const applications = db.collection("sellerApplications");
   const orders = db.collection("orders");
-  const payments = db.collection("payments");
   const reviews = db.collection("reviews");
 
   const adminId = await upsertUser(users, accounts, {
@@ -107,9 +118,11 @@ async function main() {
     sellerStatus: "approved",
     phone: "+880 1711 000111",
     address: "Dhanmondi, Dhaka",
-    image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80",
+    image:
+      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80",
     businessName: "Rahim's Pre-Loved Corner",
-    businessDescription: "Carefully checked pre-owned electronics and home goods at fair community prices.",
+    businessDescription:
+      "Carefully checked pre-owned electronics and home goods at fair community prices.",
   });
 
   const buyerId = await upsertUser(users, accounts, {
@@ -120,7 +133,8 @@ async function main() {
     sellerStatus: "none",
     phone: "+880 1819 000222",
     address: "Mirpur, Dhaka",
-    image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80",
+    image:
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80",
   });
 
   await applications.updateOne(
@@ -129,8 +143,10 @@ async function main() {
       $set: {
         userId: sellerId,
         businessName: "Rahim's Pre-Loved Corner",
-        description: "Carefully checked pre-owned electronics and home goods at fair community prices.",
-        documentUrl: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=900&q=80",
+        description:
+          "Carefully checked pre-owned electronics and home goods at fair community prices.",
+        documentUrl:
+          "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=900&q=80",
         status: "approved",
         reviewNote: "Verified community seller.",
         reviewedBy: adminId,
@@ -145,55 +161,83 @@ async function main() {
   const categorySeeds = [
     {
       name: "Electronics",
-      description: "Phones, laptops, cameras, audio gear, and other pre-owned electronics.",
-      image: "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=80",
+      description:
+        "Phones, laptops, cameras, audio gear, and other pre-owned electronics.",
+      image:
+        "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=80",
     },
     {
       name: "Furniture",
-      description: "Chairs, tables, shelves, and home furniture in good condition.",
-      image: "https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&w=900&q=80",
+      description:
+        "Chairs, tables, shelves, and home furniture in good condition.",
+      image:
+        "https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&w=900&q=80",
     },
     {
       name: "Vehicles",
-      description: "Bicycles, motorcycles, and other community vehicles.",
-      image: "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=900&q=80",
+      description:
+        "Bicycles, motorcycles, and other community vehicles.",
+      image:
+        "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=900&q=80",
     },
     {
       name: "Books",
       description: "Textbooks, novels, and study materials.",
-      image: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=80",
+      image:
+        "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=80",
     },
     {
       name: "Fashion",
       description: "Clothing, shoes, watches, and accessories.",
-      image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80",
+      image:
+        "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80",
     },
     {
       name: "Home Appliances",
-      description: "Fans, refrigerators, microwaves, and other working home appliances.",
-      image: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=900&q=80",
+      description:
+        "Fans, refrigerators, microwaves, and other working home appliances.",
+      image:
+        "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=900&q=80",
     },
   ];
 
   const categoryIds = new Map<string, string>();
+
   for (const category of categorySeeds) {
-    const existing = (await categories.findOne({ name: category.name })) as Document | null;
+    const existing = (await categories.findOne({
+      name: category.name,
+    })) as Document | null;
+
     let id: string;
+
     if (existing) {
       id = String(existing._id);
-      await categories.updateOne({ _id: existing._id }, { $set: { ...category, isActive: true } });
+
+      await categories.updateOne(
+        { _id: existing._id },
+        { $set: { ...category, isActive: true } },
+      );
     } else {
-      const result = await categories.insertOne({ ...category, isActive: true, createdAt: now() });
+      const result = await categories.insertOne({
+        ...category,
+        isActive: true,
+        createdAt: now(),
+      });
+
       id = result.insertedId.toHexString();
     }
+
     categoryIds.set(category.name, id);
   }
 
   const listingSeeds = [
     {
       title: "iPhone 12 Pro 128GB - Graphite",
-      description: "Battery health 88%, unlocked, original box and one case included. A small scratch on the frame, screen is flawless.",
-      images: ["https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1000&q=80"],
+      description:
+        "Battery health 88%, unlocked, original box and one case included. A small scratch on the frame, screen is flawless.",
+      images: [
+        "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1000&q=80",
+      ],
       price: 28500,
       category: "Electronics",
       condition: "used",
@@ -204,8 +248,11 @@ async function main() {
     },
     {
       title: "Solid Oak Study Desk",
-      description: "Sturdy solid oak desk with two drawers. Perfect for a home office. Collection only from Dhanmondi.",
-      images: ["https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=1000&q=80"],
+      description:
+        "Sturdy solid oak desk with two drawers. Perfect for a home office. Collection only from Dhanmondi.",
+      images: [
+        "https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=1000&q=80",
+      ],
       price: 7200,
       category: "Furniture",
       condition: "like-new",
@@ -216,8 +263,11 @@ async function main() {
     },
     {
       title: "City Bicycle - Medium Frame",
-      description: "Well maintained city bicycle with recent tyre and brake service. Ideal for daily commuting.",
-      images: ["https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1000&q=80"],
+      description:
+        "Well maintained city bicycle with recent tyre and brake service. Ideal for daily commuting.",
+      images: [
+        "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1000&q=80",
+      ],
       price: 5400,
       category: "Vehicles",
       condition: "used",
@@ -228,8 +278,11 @@ async function main() {
     },
     {
       title: "Complete Set of Engineering Mathematics Books",
-      description: "Clean set of eight textbooks with minimal highlighting. Great for first-year engineering students.",
-      images: ["https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1000&q=80"],
+      description:
+        "Clean set of eight textbooks with minimal highlighting. Great for first-year engineering students.",
+      images: [
+        "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1000&q=80",
+      ],
       price: 1800,
       category: "Books",
       condition: "used",
@@ -240,8 +293,11 @@ async function main() {
     },
     {
       title: "Minimalist Wrist Watch",
-      description: "Clean minimalist watch with a fresh strap. Works perfectly and fits both casual and formal wear.",
-      images: ["https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1000&q=80"],
+      description:
+        "Clean minimalist watch with a fresh strap. Works perfectly and fits both casual and formal wear.",
+      images: [
+        "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1000&q=80",
+      ],
       price: 3200,
       category: "Fashion",
       condition: "like-new",
@@ -252,8 +308,11 @@ async function main() {
     },
     {
       title: "Compact Microwave Oven",
-      description: "Working 20-litre microwave oven with original turntable. Tested before listing.",
-      images: ["https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1000&q=80"],
+      description:
+        "Working 20-litre microwave oven with original turntable. Tested before listing.",
+      images: [
+        "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1000&q=80",
+      ],
       price: 4600,
       category: "Home Appliances",
       condition: "used",
@@ -265,8 +324,13 @@ async function main() {
   ];
 
   const listingIds = new Map<string, string>();
+
   for (const item of listingSeeds) {
-    const existing = (await listings.findOne({ title: item.title, sellerId })) as Document | null;
+    const existing = (await listings.findOne({
+      title: item.title,
+      sellerId,
+    })) as Document | null;
+
     const doc = {
       title: item.title,
       description: item.description,
@@ -281,20 +345,35 @@ async function main() {
       views: item.views,
       updatedAt: now(),
     };
+
     let id: string;
+
     if (existing) {
       id = String(existing._id);
-      await listings.updateOne({ _id: existing._id }, { $set: doc });
+
+      await listings.updateOne(
+        { _id: existing._id },
+        { $set: doc },
+      );
     } else {
-      const result = await listings.insertOne({ ...doc, createdAt: now() });
+      const result = await listings.insertOne({
+        ...doc,
+        createdAt: now(),
+      });
+
       id = result.insertedId.toHexString();
     }
+
     listingIds.set(item.title, id);
   }
 
-  const orderListingId = listingIds.get("iPhone 12 Pro 128GB - Graphite")!;
+  const orderListingId = listingIds.get(
+    "iPhone 12 Pro 128GB - Graphite",
+  )!;
+
   const orderTitle = "iPhone 12 Pro 128GB - Graphite";
   const orderImage = listingSeeds[0].images[0];
+
   const existingOrder = (await orders.findOne({
     buyerId,
     sellerId,
@@ -302,6 +381,7 @@ async function main() {
   })) as Document | null;
 
   let orderId: string;
+
   if (existingOrder) {
     orderId = String(existingOrder._id);
   } else {
@@ -310,68 +390,42 @@ async function main() {
       sellerId,
       listingId: orderListingId,
       amount: 28500,
-      status: "delivered",
-      paymentStatus: "paid",
+      status: "pending",
+      paymentStatus: "unpaid",
       shippingAddress: "Flat 4B, Road 7, Mirpur, Dhaka",
       listingTitle: orderTitle,
       listingImage: orderImage,
       sellerName: "Rahim Uddin",
       timeline: [
-        { status: "pending", note: "Order placed by buyer.", at: new Date(Date.now() - 86400000 * 4) },
-        { status: "confirmed", note: "Payment received. Order confirmed.", at: new Date(Date.now() - 86400000 * 4 + 600000) },
-        { status: "shipped", note: "Seller shipped the item.", at: new Date(Date.now() - 86400000 * 3) },
-        { status: "delivered", note: "Buyer confirmed delivery.", at: new Date(Date.now() - 86400000 * 2) },
+        {
+          status: "pending",
+          note: "Order placed by buyer. Awaiting payment confirmation.",
+          at: new Date(Date.now() - 86400000),
+        },
       ],
-      createdAt: new Date(Date.now() - 86400000 * 4),
-      updatedAt: new Date(Date.now() - 86400000 * 2),
+      createdAt: new Date(Date.now() - 86400000),
+      updatedAt: now(),
     });
+
     orderId = result.insertedId.toHexString();
   }
 
-  const transactionId = `BCK-DEMO-${orderId.slice(-8).toUpperCase()}`;
-  await payments.updateOne(
-    { orderId, transactionId },
-    {
-      $set: {
-        orderId,
-        transactionId,
-        amount: 28500,
-        method: "demo",
-        status: "paid",
-        gatewayResponse: { simulated: true, note: "Seeded demo payment for local testing." },
-        updatedAt: now(),
-      },
-      $setOnInsert: { createdAt: now() },
-    },
-    { upsert: true },
-  );
-
-  await reviews.updateOne(
-    { orderId },
-    {
-      $set: {
-        orderId,
-        reviewerId: buyerId,
-        sellerId,
-        listingId: orderListingId,
-        rating: 5,
-        comment: "Item was exactly as described and the seller handover was smooth. Highly recommended!",
-        updatedAt: now(),
-      },
-      $setOnInsert: { createdAt: now() },
-    },
-    { upsert: true },
-  );
+  // Do not create a review for an unpaid, undelivered order.
 
   const notifications = db.collection("notifications");
+
   await notifications.updateOne(
-    { userId: buyerId, type: "payment", title: "Payment confirmed" },
+    {
+      userId: buyerId,
+      type: "order",
+      title: "Order created",
+    },
     {
       $set: {
         userId: buyerId,
-        type: "payment",
-        title: "Payment confirmed",
-        message: "Your demo payment for the iPhone 12 Pro was successful.",
+        type: "order",
+        title: "Order created",
+        message: "Your order for the iPhone 12 Pro has been created and is awaiting payment.",
         href: `/dashboard/user/orders/${orderId}`,
         readAt: null,
         createdAt: now(),
@@ -380,17 +434,17 @@ async function main() {
     { upsert: true },
   );
 
-  console.log("Bechedaw demo data ready.");
+  console.log("Bechedaw seed data ready.");
   console.log("Admin:  admin@bechedaw.com  / Admin@123");
   console.log("Seller: seller@bechedaw.com / Seller@123");
   console.log("Buyer:  buyer@bechedaw.com  / Buyer@123");
   console.log(`Database: ${dbName}`);
+
   await client.close();
 }
 
-main()
-  .catch(async (error) => {
-    console.error(error);
-    await client.close().catch(() => undefined);
-    process.exitCode = 1;
-  });
+main().catch(async (error) => {
+  console.error(error);
+  await client.close().catch(() => undefined);
+  process.exitCode = 1;
+});

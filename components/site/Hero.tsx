@@ -43,7 +43,7 @@ const slides: Slide[] = [
     icon: Store,
     title: "Don't let it sit.",
     highlight: "Becha dao!",
-    text: "Turn the things you no longer use into cash. Post an ad and reach buyers in your own community.",
+    text: "Turn the things you no longer use into cash. Post an ad and reach users in your own community.",
     cta: "Start Selling",
     href: "/register",
     image: "/refrigerator-1721613877687-c9099b698faa.avif",

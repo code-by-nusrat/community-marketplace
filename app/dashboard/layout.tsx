@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react"
 
 import {
@@ -7,35 +6,37 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { DashboardSidebar } from "../components/DashboardSidebar"
+import { Navbar } from "@/components/site/Navbar"
 
-
+/*
+ * The navbar is 81px tall from tablet size up, so the sidebar and the
+ * workspace bar start below it. On phones the navbar is taller (it has a
+ * search row), so the workspace bar scrolls with the page there.
+ */
 export default function DashboardLayout({
   children,
 }: {
   children: ReactNode
 }) {
   return (
-    <SidebarProvider>
-      <DashboardSidebar />
+    <div>
+      <Navbar />
 
-      <SidebarInset className="min-h-screen bg-[#F5FAFC]">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-[#E2EDF1] bg-white/90 px-5 backdrop-blur-md">
-          <SidebarTrigger className="text-[#00171F] hover:bg-[#E8F8FC]" />
+      <SidebarProvider className="min-h-[calc(100svh-81px)]">
+        <DashboardSidebar />
+        
+        <SidebarInset className="min-w-0 bg-[#F5FAFC]">
+          
+            <SidebarTrigger className="shrink-0 text-[#00171F] hover:bg-[#E8F8FC]" />
 
-          <div>
-            <h1 className="text-sm font-bold text-[#00171F]">
-              Bechedaw Workspace
-            </h1>
-            <p className="text-xs text-slate-500">
-              Manage your marketplace activities
-            </p>
-          </div>
-        </header>
+           
+          
 
-        <main className="flex-1 p-4 md:p-6 lg:p-8">
-          {children}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+          <main className="min-w-0 flex-1 p-3 sm:p-4 md:p-6 lg:p-8">
+            {children}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </div>
   )
 }

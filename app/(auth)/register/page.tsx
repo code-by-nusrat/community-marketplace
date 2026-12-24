@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signUp } from "@/lib/auth-client";
+import { toast } from "@/lib/toast";
 
 const roles = [
   { value: "user" as const, label: "I want to Buy", note: "Active immediately", icon: ShoppingBag },
@@ -97,7 +98,6 @@ export default function RegisterPage() {
   const [role, setRole] = useState<RoleChoice>("user");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   function setFieldError(field: Field, message?: string) {
@@ -135,7 +135,6 @@ export default function RegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setSuccess(null);
 
     const errors: FieldErrors = {
       name: validateName(name),
@@ -152,7 +151,7 @@ export default function RegisterPage() {
     const trimmedName = name.trim();
     const trimmedEmail = email.trim().toLowerCase();
 
-    // Buyers go home (account is active immediately). Sellers go to their
+    // Users go home (account is active immediately). Sellers go to their
     // account page, where the "pending admin approval" status is shown.
     const destination = role === "seller" ? "/account" : "/";
 
@@ -177,7 +176,7 @@ export default function RegisterPage() {
       }
 
       setDone(true);
-      setSuccess(
+      toast.success(
         role === "seller"
           ? "Account created. Your seller application is pending admin approval. You can sign in now, but seller tools stay locked until approval."
           : "Account created successfully. Welcome to Bechedaw!",
@@ -332,12 +331,6 @@ export default function RegisterPage() {
             {error}
           </div>
         )}
-        {success && (
-          <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            {success}
-          </div>
-        )}
-
         <Button type="submit" disabled={loading || done} className="h-12 w-full rounded-xl bg-linear-to-r from-[#0096C7] via-[#48CAE4] to-[#90E0EF] font-semibold text-[#03161D] shadow-lg shadow-[#48CAE4]/30 transition hover:brightness-110 disabled:opacity-60">
           {loading ? "Creating account..." : done ? "Redirecting..." : "Create account"}
         </Button>

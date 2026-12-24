@@ -70,7 +70,7 @@ export function SellCTA() {
       <div className="relative mx-auto flex max-w-[75rem] flex-wrap items-center gap-14">
         <motion.div initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="min-w-0 flex-[1.3_1_26rem]">
           <h2 className="text-5xl leading-[1.05] font-extrabold tracking-tight text-[#03161D] md:text-6xl">Got something to sell?</h2>
-          <p className="mt-5 max-w-lg text-xl text-[#0B2A33]">Turn things you no longer use into cash. Join as a seller and reach buyers in your own community.</p>
+          <p className="mt-5 max-w-lg text-xl text-[#0B2A33]">Turn things you no longer use into cash. Join as a seller and reach users in your own community.</p>
           <div className="mt-9 flex flex-wrap gap-4">
             <Link href="/register" className={cn(buttonVariants(), "group h-14 rounded-2xl bg-[#03161D] px-9 text-base font-bold text-[#48CAE4] hover:bg-[#0A2530]")}>
               Start Selling <ArrowRight className="size-[18px] transition-transform group-hover:translate-x-1" />

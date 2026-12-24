@@ -146,7 +146,7 @@ export default function AdminCategoriesPage() {
                 onChange={(event) => setForm({ ...form, isActive: event.target.checked })}
                 className="h-4 w-4 rounded accent-[#45C7DF]"
               />
-              Active (visible to buyers)
+              Active (visible to users)
             </label>
             <div className="flex gap-2 pt-1">
               <Button onClick={() => void submit()} className="h-11 flex-1 rounded-xl bg-linear-to-r from-[#0096C7] via-[#48CAE4] to-[#90E0EF] font-semibold text-[#03161D] hover:brightness-110">

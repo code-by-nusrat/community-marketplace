@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card"
 
 // bg / border = each card's own color
 const steps = [
-  { icon: UserPlus, title: "Create your account", text: "Sign up as a Buyer or a Seller in under a minute.", bg: "bg-[#D3F0FA]", border: "border-[#9ADBEF]" },
+  { icon: UserPlus, title: "Create your account", text: "Sign up as a User or a Seller in under a minute.", bg: "bg-[#D3F0FA]", border: "border-[#9ADBEF]" },
   { icon: Search, title: "List or browse", text: "Post what you no longer need, or search for a great deal.", bg: "bg-[#FFF0C9]", border: "border-[#FFDB82]" },
   { icon: ShieldCheck, title: "Pay securely", text: "Complete a protected, verified online transaction.", bg: "bg-[#D2F6E6]", border: "border-[#97E3C3]" },
   { icon: PackageCheck, title: "Receive and review", text: "Get your product, then rate the seller to help others.", bg: "bg-[#E7DEFF]", border: "border-[#C5B2FF]" },

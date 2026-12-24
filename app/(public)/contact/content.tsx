@@ -1,73 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import {
-    useMemo,
-    useState,
-    useSyncExternalStore,
-    type CSSProperties,
-    type FormEvent,
-    type ReactNode,
-} from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { toast } from "sonner";
 import {
     ArrowUpRight,
-    CheckCircle2,
+    Check,
     Clock,
+    Copy,
     Flag,
     Globe,
-    Loader2,
     Mail,
     MapPin,
     PackageCheck,
     Phone,
-    Send,
     Store,
     User,
     type LucideIcon,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
     Accordion,
     AccordionContent,
     AccordionItem,
     AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { siteConfig } from "@/lib/site-config";
 
-/* Brand tokens: cyan from the navbar, deep teal for text, soft tints for surfaces. */
-const brandVars = {
-    "--brand": "190 72% 56%",
-    "--brand-deep": "192 85% 27%",
-    "--ink": "196 52% 12%",
-} as CSSProperties;
-
-const primaryCta =
-    "h-12 rounded-full bg-[hsl(var(--brand))] px-7 text-base font-semibold text-[hsl(var(--ink))] shadow-[0_8px_24px_-10px_hsl(var(--brand))] transition hover:bg-[hsl(190_72%_62%)] disabled:opacity-60";
 const container = "mx-auto w-full max-w-6xl px-4 sm:px-6";
-const fieldCls =
-    "h-12 rounded-2xl border-slate-200 bg-slate-50/60 px-4 text-base focus-visible:bg-white";
-
-const TOPICS = [
-    { value: "order", label: "Order or payment help" },
-    { value: "seller", label: "Seller application" },
-    { value: "report", label: "Report a listing or user" },
-    { value: "feedback", label: "Feedback or ideas" },
-    { value: "other", label: "Something else" },
-];
 
 const FAQ = [
     {
@@ -88,7 +47,7 @@ const FAQ = [
     },
     {
         q: "Who can leave a review?",
-        a: "Only buyers, and only after an order is marked as delivered. Each order can be reviewed once.",
+        a: "Only users, and only after an order is marked as delivered. Each order can be reviewed once.",
     },
 ];
 
@@ -172,447 +131,220 @@ function XIcon({ className }: { className?: string }) {
     );
 }
 
-type FormState = {
-    name: string;
-    email: string;
-    topic: string;
-    orderId: string;
-    message: string;
-};
-type Errors = Partial<Record<keyof FormState, string>>;
-
-const emptyForm: FormState = {
-    name: "",
-    email: "",
-    topic: "order",
-    orderId: "",
-    message: "",
-};
-
-function validate(f: FormState): Errors {
-    const e: Errors = {};
-    if (f.name.trim().length < 2) e.name = "Enter your name so we know who to reply to.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))
-        e.email = "Enter an email address we can reply to, like name@example.com.";
-    if (f.orderId && !/^[A-Za-z0-9_-]{6,40}$/.test(f.orderId.trim()))
-        e.orderId = "Order IDs use letters, numbers, dashes and underscores.";
-    if (f.message.trim().length < 20)
-        e.message = "Write at least 20 characters so we can give a useful answer.";
-    return e;
-}
-
-function ContactTile({
+/* A contact method drawn as a hanging price tag, after the logo mark. */
+function ContactTag({
     icon: Icon,
     label,
+    value,
     href,
-    children,
+    action,
+    tone,
+    tilt,
+    delay,
 }: {
     icon: LucideIcon;
     label: string;
+    value: string;
     href?: string;
-    children: ReactNode;
+    action?: string;
+    tone: string;
+    tilt: number;
+    delay: number;
 }) {
-    const body = (
-        <div className="flex h-full items-center gap-4 rounded-3xl border border-slate-100 bg-white p-5 shadow-[0_10px_40px_-18px_rgba(8,60,80,0.25)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-16px_rgba(8,60,80,0.3)]">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[hsl(var(--brand)/0.16)] text-[hsl(var(--brand-deep))]">
-                <Icon className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-                <p className="text-sm text-slate-500">{label}</p>
-                <p className="wrap-break-word text-base font-semibold text-[hsl(var(--ink))]">{children}</p>
+    const reduce = useReducedMotion();
+    const [copied, setCopied] = useState(false);
+
+    async function copy() {
+        try {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1800);
+        } catch {
+            /* clipboard blocked: the text is still selectable */
+        }
+    }
+
+    return (
+        <motion.div
+            initial={reduce ? false : { opacity: 0, y: -40, rotate: tilt * 3 }}
+            animate={{ opacity: 1, y: 0, rotate: reduce ? 0 : tilt }}
+            whileHover={reduce ? undefined : { rotate: 0, y: -6 }}
+            transition={{ type: "spring", stiffness: 160, damping: 14, delay }}
+            style={{ transformOrigin: "top center" }}
+            className="flex flex-col items-center"
+        >
+            <span aria-hidden className="h-8 w-px bg-white/40" />
+            <div className={`relative flex w-full flex-1 flex-col rounded-3xl rounded-t-[2.5rem] bg-linear-to-br ${tone} p-6 pt-12 text-center shadow-xl shadow-black/25`}>
+                <span aria-hidden className="absolute top-4 left-1/2 size-4 -translate-x-1/2 rounded-full bg-[#00303A] ring-4 ring-white/50" />
+                <span className="mx-auto grid size-14 place-items-center rounded-2xl rounded-tr-none bg-white text-[#002F39] shadow-md">
+                    <Icon className="h-6 w-6" aria-hidden />
+                </span>
+                <p className="mt-4 text-xs font-bold tracking-[0.18em] text-[#002F39]/70 uppercase">{label}</p>
+                <p className="mt-1 flex-1 text-lg font-extrabold wrap-anywhere text-[#00252D]">{value}</p>
+                <div className="mt-5 flex justify-center gap-2 border-t-2 border-dashed border-[#002F39]/20 pt-4">
+                    {href ? (
+                        <a href={href} className="inline-flex items-center gap-1.5 rounded-full bg-[#002F39] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#00404F]">
+                            {action} <ArrowUpRight className="h-4 w-4" aria-hidden />
+                        </a>
+                    ) : null}
+                    <button
+                        type="button"
+                        onClick={() => void copy()}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/70 px-4 py-2 text-sm font-bold text-[#002F39] transition hover:bg-white"
+                    >
+                        {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+                        <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+                    </button>
+                </div>
             </div>
-        </div>
-    );
-    return href ? (
-        <a href={href} className="block h-full rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--brand-deep))]">
-            {body}
-        </a>
-    ) : (
-        <div className="h-full">{body}</div>
+        </motion.div>
     );
 }
+
+const QUICK_HELP: { icon: LucideIcon; title: string; text: string; href: string; tone: string }[] = [
+    { icon: Store, title: "Become a seller", text: "Apply with your business details.", href: "/dashboard/user/become-seller", tone: "from-amber-400 to-orange-500" },
+    { icon: PackageCheck, title: "Track an order", text: "Payment and delivery status.", href: "/dashboard/user/orders", tone: "from-[#0096C7] to-[#48CAE4]" },
+    { icon: User, title: "Update your profile", text: "Name, photo, phone and address.", href: "/dashboard/user/profile", tone: "from-violet-600 to-fuchsia-500" },
+    { icon: Flag, title: "Report a listing", text: "Email us about anything unsafe.", href: `mailto:${siteConfig.supportEmail}?subject=${encodeURIComponent("Report a listing")}`, tone: "from-rose-500 to-red-500" },
+];
+
+const FAQ_TONES = ["bg-[#48CAE4]", "bg-amber-400", "bg-emerald-400", "bg-fuchsia-400", "bg-rose-400"];
 
 export default function ContactContent() {
     const reduce = useReducedMotion();
     const status = useSupportStatus();
-    const [form, setForm] = useState<FormState>(emptyForm);
-    const [errors, setErrors] = useState<Errors>({});
-    const [sending, setSending] = useState(false);
-    const [sent, setSent] = useState(false);
-
-    const showOrderId = form.topic === "order" || form.topic === "report";
-
-    function update<K extends keyof FormState>(key: K, value: FormState[K]) {
-        setForm((f) => ({ ...f, [key]: value }));
-        if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
-    }
-
-    function pickTopic(topic: string) {
-        update("topic", topic);
-        document.getElementById("contact-form")?.scrollIntoView({
-            behavior: reduce ? "auto" : "smooth",
-            block: "start",
-        });
-        window.setTimeout(() => document.getElementById("message")?.focus(), 400);
-    }
-
-    async function onSubmit(ev: FormEvent<HTMLFormElement>) {
-        ev.preventDefault();
-        const found = validate(form);
-        setErrors(found);
-        const first = (["name", "email", "orderId", "message"] as const).find((k) => found[k]);
-        if (first) {
-            document.getElementById(first)?.focus();
-            return;
-        }
-        setSending(true);
-        try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/contact`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    name: form.name.trim(),
-                    email: form.email.trim(),
-                    topic: form.topic,
-                    orderId: showOrderId ? form.orderId.trim() : "",
-                    message: form.message.trim(),
-                }),
-            });
-            if (!res.ok) {
-                const data = await res.json().catch(() => null);
-                throw new Error(data?.message ?? "The server could not accept your message.");
-            }
-            setSent(true);
-            setForm(emptyForm);
-            toast.success("Message sent. We will reply by email.");
-        } catch (err) {
-            toast.error(
-                err instanceof Error ? err.message : "Could not send your message. Please try again."
-            );
-        } finally {
-            setSending(false);
-        }
-    }
-
-    const quickHelp: {
-        icon: LucideIcon;
-        title: string;
-        text: string;
-        href?: string;
-        topic?: string;
-    }[] = [
-        { icon: Store, title: "Become a seller", text: "Apply with your business details.", href: "/dashboard/user/become-seller" },
-        { icon: PackageCheck, title: "Track an order", text: "Payment and delivery status.", href: "/dashboard/user/orders" },
-        { icon: User, title: "Update your profile", text: "Name, photo, phone and address.", href: "/dashboard/user/profile" },
-        { icon: Flag, title: "Report a listing", text: "Tell us about anything unsafe.", topic: "report" },
-    ];
-
-    const rowCls =
-        "group flex w-full items-center gap-4 rounded-2xl p-3 text-left transition hover:bg-[hsl(var(--brand)/0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--brand-deep))]";
 
     return (
-        <div style={brandVars} className="bg-white text-[hsl(var(--ink))]">
-            {/* Hero */}
-            <section className="relative overflow-hidden">
-                <div
-                    aria-hidden
-                    className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[hsl(var(--brand)/0.18)] blur-3xl"
-                />
-                <div
-                    aria-hidden
-                    className="pointer-events-none absolute -left-32 top-40 h-80 w-80 rounded-full bg-[hsl(var(--brand)/0.1)] blur-3xl"
-                />
-                <div className={`${container} relative pb-10 pt-16 sm:pb-14 sm:pt-24`}>
-                    <motion.div
-                        initial={reduce ? false : { opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5, ease: "easeOut" }}
-                        className="max-w-3xl"
-                    >
-                        <Badge className="mb-6 gap-2 rounded-full border-0 bg-[hsl(var(--brand)/0.16)] px-4 py-1.5 text-sm font-semibold text-[hsl(var(--brand-deep))] hover:bg-[hsl(var(--brand)/0.16)]">
-                            <Mail className="h-4 w-4" />
-                            Contact us
-                        </Badge>
-                        <h1 className="text-balance text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-                            Say hello. We read{" "}
-                            <span className="text-[hsl(var(--brand-deep))]">every message</span>.
-                        </h1>
-                        <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
-                            Problem with an order, a payment or a seller application? Write to us
-                            and a real person from Bechedaw.com will reply by email.
-                        </p>
-                    </motion.div>
+        <div className="bg-[#F6FBFC] text-[#00252D]">
+            {/* Hero with hanging tags */}
+            <section className="relative overflow-hidden bg-linear-to-br from-[#002F39] via-[#00404F] to-[#0A7F98] pb-16 text-white">
+                <div aria-hidden className="absolute -top-24 -left-16 size-80 rounded-full bg-[#45C7DF]/30 blur-3xl" />
+                <div aria-hidden className="absolute top-10 -right-20 size-72 rounded-full bg-fuchsia-500/20 blur-3xl" />
+                <div aria-hidden className="absolute bottom-0 left-1/3 size-72 rounded-full bg-amber-400/15 blur-3xl" />
 
-                    <div className="mt-12 grid gap-4 md:grid-cols-3">
-                        <ContactTile icon={Mail} label="Email us" href={`mailto:${siteConfig.supportEmail}`}>
-                            {siteConfig.supportEmail}
-                        </ContactTile>
-                        <ContactTile icon={Phone} label="Call us" href={`tel:${siteConfig.phoneHref}`}>
-                            {siteConfig.phone}
-                        </ContactTile>
-                        <ContactTile icon={MapPin} label="Based in">
-                            {siteConfig.addressLines.join(", ")}
-                        </ContactTile>
+                <div className={`${container} relative pt-14 text-center sm:pt-20`}>
+                    <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold ring-1 ring-white/20" aria-live="polite">
+                        <span className="relative flex size-2.5">
+                            {status?.open ? <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-300 opacity-75" /> : null}
+                            <span className={`relative inline-flex size-2.5 rounded-full ${status?.open ? "bg-emerald-300" : "bg-amber-300"}`} />
+                        </span>
+                        {status ? status.text : "Checking hours…"}
+                    </p>
+                    <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-black tracking-tight text-balance sm:text-6xl">
+                        Pick a tag, <span className="bg-linear-to-r from-[#90E0EF] via-amber-200 to-pink-300 bg-clip-text text-transparent">say hello</span>.
+                    </h1>
+                    <p className="mx-auto mt-4 max-w-xl text-lg text-white/75">
+                        Trouble with an order, a payment or a seller application? A real person from Bechedaw.com will help you.
+                    </p>
+
+                    {/* the rail the tags hang from */}
+                    <div aria-hidden className="mt-10 h-1.5 rounded-full bg-linear-to-r from-transparent via-white/50 to-transparent" />
+                    <div className="grid items-stretch gap-6 md:grid-cols-3">
+                        <ContactTag icon={Mail} label="Email us" value={siteConfig.supportEmail} href={`mailto:${siteConfig.supportEmail}`} action="Write" tone="from-[#CAF0F8] to-[#48CAE4]" tilt={-2} delay={0.1} />
+                        <ContactTag icon={Phone} label="Call us" value={siteConfig.phone} href={`tel:${siteConfig.phoneHref}`} action="Call" tone="from-amber-100 to-amber-400" tilt={1.5} delay={0.22} />
+                        <ContactTag icon={MapPin} label="Based in" value={siteConfig.addressLines.join(", ")} tone="from-emerald-100 to-emerald-400" tilt={-1} delay={0.34} />
                     </div>
                 </div>
             </section>
 
-            {/* Form and help */}
-            <section className="bg-[hsl(var(--brand)/0.06)] py-14 sm:py-20">
-                <div className={`${container} grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]`}>
-                    <div className="grid gap-10">
-                        <div>
-                            <h2 className="mb-1 text-2xl font-bold tracking-tight">Need something quick?</h2>
-                            <p className="mb-4 text-slate-600">These shortcuts answer most questions.</p>
-                            <ul className="grid gap-1">
-                                {quickHelp.map((q) => {
-                                    const content = (
-                                        <>
-                                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[hsl(var(--brand-deep))] shadow-sm">
-                                                <q.icon className="h-5 w-5" />
-                                            </span>
-                                            <span className="min-w-0 flex-1">
-                                                <span className="block font-semibold">{q.title}</span>
-                                                <span className="block text-sm text-slate-600">{q.text}</span>
-                                            </span>
-                                            <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-[hsl(var(--brand-deep))]" />
-                                        </>
-                                    );
-                                    return (
-                                        <li key={q.title}>
-                                            {q.href ? (
-                                                <Link href={q.href} className={rowCls}>
-                                                    {content}
-                                                </Link>
-                                            ) : (
-                                                <button type="button" onClick={() => pickTopic(q.topic ?? "other")} className={rowCls}>
-                                                    {content}
-                                                </button>
-                                            )}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </div>
+            {/* Shortcuts */}
+            <section className={`${container} py-14 sm:py-20`}>
+                <h2 className="text-3xl font-black tracking-tight">
+                    Need something quick<span className="text-[#0096C7]">?</span>
+                </h2>
+                <p className="mt-2 text-slate-600">Jump straight to the right place.</p>
+                <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {QUICK_HELP.map(({ icon: Icon, title, text, href, tone }, i) => (
+                        <motion.li
+                            key={title}
+                            initial={reduce ? false : { opacity: 0, y: 24 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.4, delay: i * 0.08 }}
+                        >
+                            <Link
+                                href={href}
+                                className={`group relative flex h-full min-h-44 flex-col justify-end overflow-hidden rounded-3xl bg-linear-to-br ${tone} p-5 text-white shadow-lg transition hover:-translate-y-1.5 hover:shadow-xl focus-visible:ring-4 focus-visible:ring-[#002F39] focus-visible:outline-none`}
+                            >
+                                <Icon aria-hidden className="absolute -top-3 -right-3 size-28 rotate-12 text-white/25 transition group-hover:rotate-0 group-hover:scale-110" />
+                                <span className="flex items-center justify-between gap-2 text-lg font-extrabold">
+                                    {title}
+                                    <ArrowUpRight className="h-5 w-5 shrink-0 transition group-hover:translate-x-1 group-hover:-translate-y-1" aria-hidden />
+                                </span>
+                                <span className="mt-1 text-sm text-white/90">{text}</span>
+                            </Link>
+                        </motion.li>
+                    ))}
+                </ul>
+            </section>
 
-                        <div className="rounded-3xl bg-white p-6 shadow-[0_10px_40px_-18px_rgba(8,60,80,0.25)]">
-                            <div className="mb-4 flex items-center justify-between gap-3">
-                                <h2 className="text-xl font-bold">Support hours</h2>
-                                {status ? (
-                                    <Badge
-                                        className={
-                                            status.open
-                                                ? "rounded-full border-0 bg-[hsl(var(--brand))] text-[hsl(var(--ink))] hover:bg-[hsl(var(--brand))]"
-                                                : "rounded-full border-0 bg-slate-100 text-slate-700 hover:bg-slate-100"
-                                        }
-                                    >
-                                        {status.open ? "Open now" : "Closed"}
-                                    </Badge>
-                                ) : null}
-                            </div>
-                            <p className="mb-4 flex items-center gap-2 text-sm text-slate-600" aria-live="polite">
-                                <Clock className="h-4 w-4" />
-                                {status ? status.text : "Checking hours…"}
-                            </p>
-                            <ul className="text-sm">
-                                {DAY_NAMES.map((d, i) => {
-                                    const on = siteConfig.hours.openDays.includes(i);
-                                    const today = status?.day === i;
-                                    return (
-                                        <li
-                                            key={d}
-                                            className={`flex justify-between rounded-xl px-3 py-2 ${today ? "bg-[hsl(var(--brand)/0.14)] font-semibold" : ""}`}
-                                        >
-                                            <span>{d}</span>
-                                            <span className="tabular-nums text-slate-600">
-                                                {on ? `${siteConfig.hours.open} to ${siteConfig.hours.close}` : "Closed"}
-                                            </span>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                            <p className="mt-3 px-3 text-xs text-slate-500">Times shown in Bangladesh time.</p>
-                            <div className="mt-5 flex items-center gap-3 border-t border-slate-100 px-3 pt-5">
-                                <span className="mr-1 text-sm text-slate-500">Follow us</span>
-                                <a
-                                    href={siteConfig.social.x}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label="Bechedaw.com on X"
-                                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[hsl(var(--brand)/0.16)] text-[hsl(var(--brand-deep))] transition hover:bg-[hsl(var(--brand))] hover:text-[hsl(var(--ink))]"
-                                >
-                                    <XIcon className="h-4 w-4" />
-                                </a>
-                                <a
-                                    href={siteConfig.social.facebook}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label="Bechedaw.com on Facebook"
-                                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[hsl(var(--brand)/0.16)] text-[hsl(var(--brand-deep))] transition hover:bg-[hsl(var(--brand))] hover:text-[hsl(var(--ink))]"
-                                >
-                                    <Globe className="h-4 w-4" />
-                                </a>
-                            </div>
+            {/* Week strip */}
+            <section className={container}>
+                <div className="rounded-[2rem] bg-white p-6 shadow-[0_24px_60px_-30px_rgba(8,60,80,0.45)] ring-1 ring-[#E0E9EC] sm:p-8">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                            <h2 className="flex items-center gap-2 text-2xl font-black tracking-tight">
+                                <Clock className="h-6 w-6 text-[#0096C7]" aria-hidden /> Support week
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-500">Times shown in Bangladesh time.</p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <span className="text-sm text-slate-500">Follow us</span>
+                            <a href={siteConfig.social.x} target="_blank" rel="noopener noreferrer" aria-label="Bechedaw.com on X" className="grid size-11 place-items-center rounded-2xl rounded-tr-none bg-[#002F39] text-white transition hover:-rotate-6">
+                                <XIcon className="h-4 w-4" />
+                            </a>
+                            <a href={siteConfig.social.facebook} target="_blank" rel="noopener noreferrer" aria-label="Bechedaw.com on Facebook" className="grid size-11 place-items-center rounded-2xl rounded-tr-none bg-linear-to-br from-[#0096C7] to-[#48CAE4] text-white transition hover:rotate-6">
+                                <Globe className="h-5 w-5" aria-hidden />
+                            </a>
                         </div>
                     </div>
-
-                    <Card
-                        id="contact-form"
-                        className="scroll-mt-24 rounded-[2rem] border-0 bg-white shadow-[0_24px_60px_-24px_rgba(8,60,80,0.35)]"
-                    >
-                        <CardContent className="p-6 sm:p-10">
-                            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Send us a message</h2>
-                            <p className="mb-8 mt-2 text-slate-600">
-                                We usually reply within one working day.
-                            </p>
-
-                            {sent ? (
-                                <div className="grid gap-5 rounded-3xl bg-[hsl(var(--brand)/0.12)] p-6">
-                                    <div className="flex items-start gap-3">
-                                        <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[hsl(var(--brand-deep))]" />
-                                        <div>
-                                            <p className="text-lg font-semibold">Thanks, your message is on its way</p>
-                                            <p className="text-sm text-slate-700">
-                                                We will reply to the email address you gave us, usually within one working day.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <Button variant="outline" className="rounded-full bg-white" onClick={() => setSent(false)}>
-                                            Send another message
-                                        </Button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <form onSubmit={onSubmit} noValidate className="grid gap-6">
-                                    <div className="grid gap-6 sm:grid-cols-2">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="name">Your name</Label>
-                                            <Input
-                                                id="name"
-                                                autoComplete="name"
-                                                maxLength={80}
-                                                value={form.name}
-                                                onChange={(e) => update("name", e.target.value)}
-                                                aria-invalid={!!errors.name}
-                                                aria-describedby={errors.name ? "name-error" : undefined}
-                                                className={fieldCls}
-                                            />
-                                            {errors.name ? <p id="name-error" className="text-sm font-medium text-red-600">{errors.name}</p> : null}
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="email">Email</Label>
-                                            <Input
-                                                id="email"
-                                                type="email"
-                                                autoComplete="email"
-                                                maxLength={120}
-                                                placeholder="you@example.com"
-                                                value={form.email}
-                                                onChange={(e) => update("email", e.target.value)}
-                                                aria-invalid={!!errors.email}
-                                                aria-describedby={errors.email ? "email-error" : undefined}
-                                                className={fieldCls}
-                                            />
-                                            {errors.email ? <p id="email-error" className="text-sm font-medium text-red-600">{errors.email}</p> : null}
-                                        </div>
-                                    </div>
-
-                                    <div className="grid gap-6 sm:grid-cols-2">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="topic">What is this about?</Label>
-                                            <Select value={form.topic} onValueChange={(v) => v && update("topic", v)}>
-                                                <SelectTrigger id="topic" className={`${fieldCls} w-full`}>
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {TOPICS.map((t) => (
-                                                        <SelectItem key={t.value} value={t.value}>
-                                                            {t.label}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        {showOrderId ? (
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="orderId">
-                                                    Order ID <span className="font-normal text-slate-500">(optional)</span>
-                                                </Label>
-                                                <Input
-                                                    id="orderId"
-                                                    maxLength={40}
-                                                    value={form.orderId}
-                                                    onChange={(e) => update("orderId", e.target.value)}
-                                                    aria-invalid={!!errors.orderId}
-                                                    aria-describedby={errors.orderId ? "orderId-error" : undefined}
-                                                    className={fieldCls}
-                                                />
-                                                {errors.orderId ? <p id="orderId-error" className="text-sm font-medium text-red-600">{errors.orderId}</p> : null}
-                                            </div>
-                                        ) : null}
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="message">Your message</Label>
-                                        <Textarea
-                                            id="message"
-                                            rows={6}
-                                            maxLength={1000}
-                                            placeholder="Tell us what happened or what you need."
-                                            value={form.message}
-                                            onChange={(e) => update("message", e.target.value)}
-                                            aria-invalid={!!errors.message}
-                                            aria-describedby={errors.message ? "message-error" : undefined}
-                                            className="min-h-40 resize-y rounded-2xl border-slate-200 bg-slate-50/60 p-4 text-base focus-visible:bg-white"
-                                        />
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div>
-                                                {errors.message ? <p id="message-error" className="text-sm font-medium text-red-600">{errors.message}</p> : null}
-                                            </div>
-                                            <span className="text-xs tabular-nums text-slate-500">{form.message.length} / 1000</span>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <Button type="submit" disabled={sending} className={primaryCta}>
-                                            {sending ? (
-                                                <>
-                                                    <Loader2 className="h-4 w-4 animate-spin" /> Sending…
-                                                </>
-                                            ) : (
-                                                <>
-                                                    Send message <Send className="h-4 w-4" />
-                                                </>
-                                            )}
-                                        </Button>
-                                    </div>
-                                </form>
-                            )}
-                        </CardContent>
-                    </Card>
+                    <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+                        {DAY_NAMES.map((day, i) => {
+                            const on = siteConfig.hours.openDays.includes(i);
+                            const today = status?.day === i;
+                            return (
+                                <li
+                                    key={day}
+                                    aria-current={today ? "date" : undefined}
+                                    className={`rounded-2xl px-3 py-4 text-center ${
+                                        today
+                                            ? "bg-linear-to-br from-[#002F39] to-[#0A7F98] text-white shadow-lg"
+                                            : on
+                                              ? "bg-[#E6F7FB]"
+                                              : "bg-rose-50 text-rose-700"
+                                    }`}
+                                >
+                                    <p className="text-xs font-bold tracking-widest uppercase">{DAY_SHORT[i]}</p>
+                                    <p className="mt-2 text-sm font-extrabold tabular-nums">
+                                        {on ? `${siteConfig.hours.open} to ${siteConfig.hours.close}` : "Closed"}
+                                    </p>
+                                    {today ? <p className="mt-1 text-[11px] font-semibold text-[#90E0EF]">Today</p> : null}
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </div>
             </section>
 
             {/* FAQ */}
-            <section className="py-16 sm:py-24">
-                <div className={`${container} grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]`}>
-                    <div>
-                        <p className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-[hsl(var(--brand-deep))]">
-                            Before you write
-                        </p>
-                        <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
-                            Answers to what people ask most
-                        </h2>
-                        <p className="mt-4 max-w-sm text-slate-600">
-                            Cannot find yours? Use the form above and we will get back to you.
-                        </p>
-                    </div>
-                    <Accordion multiple={false} defaultValue={["item-0"]} className="w-full">
+            <section className={`${container} py-16 sm:py-24`}>
+                <div className="mx-auto max-w-3xl">
+                    <h2 className="text-center text-3xl font-black tracking-tight text-balance sm:text-4xl">
+                        Answers to what people ask most
+                    </h2>
+                    <p className="mt-3 text-center text-slate-600">Cannot find yours? Email or call us and we will get back to you.</p>
+                    <Accordion multiple={false} defaultValue={["item-0"]} className="mt-8 w-full space-y-3">
                         {FAQ.map((f, i) => (
-                            <AccordionItem key={f.q} value={`item-${i}`} className="border-slate-200">
-                                <AccordionTrigger className="py-5 text-left text-base font-semibold">{f.q}</AccordionTrigger>
-                                <AccordionContent className="text-base leading-relaxed text-slate-600">{f.a}</AccordionContent>
+                            <AccordionItem key={f.q} value={`item-${i}`} className="rounded-2xl border border-[#E0E9EC] bg-white px-4 shadow-sm sm:px-5">
+                                <AccordionTrigger className="py-4 text-left text-base font-bold">
+                                    <span className="flex items-center gap-3">
+                                        <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-xl rounded-tr-none text-sm font-black text-[#00252D] ${FAQ_TONES[i % FAQ_TONES.length]}`}>
+                                            ?
+                                        </span>
+                                        {f.q}
+                                    </span>
+                                </AccordionTrigger>
+                                <AccordionContent className="pl-12 text-base leading-relaxed text-slate-600">{f.a}</AccordionContent>
                             </AccordionItem>
                         ))}
                     </Accordion>

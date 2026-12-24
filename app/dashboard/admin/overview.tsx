@@ -243,7 +243,7 @@ export default function OverviewContent() {
                                 share={100}
                                 sub={
                                     <>
-                                        {nf.format(state.data.users.buyers)} buyers
+                                        {nf.format(state.data.users.buyers)} users
                                         {state.data.users.banned > 0 ? `, ${nf.format(state.data.users.banned)} banned` : ""}
                                     </>
                                 }

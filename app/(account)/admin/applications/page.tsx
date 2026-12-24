@@ -93,7 +93,7 @@ export default function AdminApplicationsPage() {
       </p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Seller applications</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Review seller applications. Approving promotes the user to seller; rejecting keeps them as a buyer.
+        Review seller applications. Approving promotes the user to seller; rejecting keeps them as a regular user.
       </p>
 
       {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}

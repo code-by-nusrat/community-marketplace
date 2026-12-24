@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth/minimal";
+import { jwt } from "better-auth/plugins";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
@@ -23,9 +24,12 @@ function assertPasswordStrength(password: unknown) {
   }
 }
 
+const authBaseURL =
+  process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const auth = betterAuth({
   appName: "Bechedaw",
-  baseURL: process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  baseURL: authBaseURL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: mongodbAdapter(getMongoDb()),
   emailAndPassword: {
@@ -114,5 +118,19 @@ export const auth = betterAuth({
       }
     }),
   },
-  plugins: [nextCookies()],
+  plugins: [
+    nextCookies(),
+    jwt({
+      jwt: {
+        issuer: authBaseURL,
+        audience: process.env.JWT_AUDIENCE ?? process.env.API_JWT_AUDIENCE ?? "bechedaw-api",
+        definePayload: ({ user }) => ({
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          sellerStatus: user.sellerStatus,
+        }),
+      },
+    }),
+  ],
 });

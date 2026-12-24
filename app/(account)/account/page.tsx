@@ -22,10 +22,17 @@ import {
   Watch,
 } from "lucide-react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
-import { notificationsApi, type Notification } from "@/lib/dashboard-api";
+import {
+  emailApi,
+  notificationsApi,
+  type EmailCategory,
+  type EmailPreferences,
+  type Notification,
+} from "@/lib/dashboard-api";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 type NotificationItem = Notification;
@@ -44,6 +51,15 @@ const floaters = [
   { icon: Coffee, spot: "top-[56%] right-[3%]", move: "swing", time: "5s" },
   { icon: Library, spot: "top-[72%] right-[12%]", move: "float", time: "9s" },
   { icon: Utensils, spot: "top-[87%] right-[4%]", move: "swing", time: "6s" },
+];
+
+const EMAIL_OPTIONS: Array<{ key: EmailCategory; label: string; description: string }> = [
+  { key: "order_confirmation", label: "Order confirmations", description: "When you place an order or a user orders from you" },
+  { key: "payment_success", label: "Payment success", description: "When a payment is confirmed, with your invoice link" },
+  { key: "listing_approval", label: "Listing approvals", description: "When an admin reviews one of your listings" },
+  { key: "seller_application", label: "Seller application decisions", description: "When your seller application is approved or rejected" },
+  { key: "price_drop", label: "Wishlist price drops", description: "When a listing you saved drops in price" },
+  { key: "message", label: "New messages", description: "When a user or seller messages you about a listing" },
 ];
 
 const statusStyle: Record<string, string> = {
@@ -96,6 +112,9 @@ export default function AccountPage() {
   const { data: session, isPending } = authClient.useSession();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [noticeError, setNoticeError] = useState<string | null>(null);
+  const [emailPrefs, setEmailPrefs] = useState<EmailPreferences | null>(null);
+  const [smtpConfigured, setSmtpConfigured] = useState(false);
+  const [savingPrefs, setSavingPrefs] = useState(false);
 
   useEffect(() => {
     if (!isPending && !session?.user) {
@@ -115,6 +134,40 @@ export default function AccountPage() {
     }
     void loadNotifications();
   }, [session?.user]);
+
+  useEffect(() => {
+    if (!session?.user) return;
+    let cancelled = false;
+    emailApi
+      .preferences()
+      .then((data) => {
+        if (!cancelled) {
+          setEmailPrefs(data.preferences);
+          setSmtpConfigured(data.smtpConfigured);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user]);
+
+  async function toggleEmailPreference(key: EmailCategory) {
+    if (!emailPrefs || savingPrefs) return;
+    const next = { ...emailPrefs, [key]: !emailPrefs[key] };
+    setEmailPrefs(next);
+    setSavingPrefs(true);
+    try {
+      const data = await emailApi.updatePreferences({ [key]: next[key] });
+      setEmailPrefs(data.preferences);
+      toast.success("Email preferences saved.");
+    } catch (err) {
+      setEmailPrefs(emailPrefs);
+      toast.error(err instanceof Error ? err.message : "Could not save email preferences.");
+    } finally {
+      setSavingPrefs(false);
+    }
+  }
 
   async function handleMarkRead(id: string) {
     try {
@@ -201,6 +254,7 @@ export default function AccountPage() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
+          className="min-w-0"
         >
           <Card className="h-full rounded-3xl border-2 border-[#48CAE4]/40 bg-background/90 shadow-lg backdrop-blur-md">
             <CardContent className="px-6 sm:px-7">
@@ -271,6 +325,7 @@ export default function AccountPage() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
+          className="min-w-0"
         >
           <Card className="h-full rounded-3xl border-2 border-[#48CAE4]/40 bg-background/90 shadow-lg backdrop-blur-md">
             <CardContent className="px-6 sm:px-7">
@@ -306,7 +361,7 @@ export default function AccountPage() {
                   <p className="text-xs text-muted-foreground">Updates about your account will show up here.</p>
                 </div>
               ) : (
-                <ul className="mt-5 space-y-3">
+                <ul className="mt-5 max-h-72 space-y-3 overflow-y-auto overscroll-contain pr-2 [scrollbar-color:#48CAE4_transparent] [scrollbar-width:thin] sm:max-h-80">
                   {notifications.map((item, i) => (
                     <motion.li
                       key={item._id}
@@ -322,11 +377,11 @@ export default function AccountPage() {
                           item.readAt ? "border-[#E6EFF2] bg-white/70" : "border-[#48CAE4]/40 bg-white/90",
                         )}
                       >
-                        <p className="flex items-center gap-2 text-sm font-semibold">
-                          {!item.readAt && <span aria-label="Unread" className="size-2 rounded-full bg-[#0096C7]" />}
+                        <p className="flex items-center gap-2 text-sm font-semibold [overflow-wrap:anywhere]">
+                          {!item.readAt && <span aria-label="Unread" className="size-2 shrink-0 rounded-full bg-[#0096C7]" />}
                           {item.title}
                         </p>
-                        <p className="mt-1 text-sm text-muted-foreground">{item.message}</p>
+                        <p className="mt-1 text-sm [overflow-wrap:anywhere] text-muted-foreground">{item.message}</p>
                         <p className="mt-2 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</p>
                       </button>
                     </motion.li>
@@ -337,6 +392,56 @@ export default function AccountPage() {
           </Card>
         </motion.div>
       </div>
+
+      {/* Email notification preferences */}
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.25 }}
+        className="mt-6"
+      >
+        <Card className="rounded-3xl border-2 border-[#48CAE4]/40 bg-background/90 shadow-lg backdrop-blur-md">
+          <CardContent className="px-6 sm:px-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <Mail className="size-5 text-[#0E7C99]" aria-hidden />
+                Email notifications
+              </h2>
+              <span className="text-xs font-semibold text-muted-foreground">
+                {smtpConfigured ? "Outbound email configured" : "Console preview mode (add SMTP_* on the server to send real emails)"}
+              </span>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Choose which automated Bechedaw emails you receive at {user.email}. In-app notifications stay enabled.
+            </p>
+
+            {emailPrefs ? (
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                {EMAIL_OPTIONS.map(({ key, label, description }) => (
+                  <label
+                    key={key}
+                    className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E6EFF2] bg-white/80 p-4 transition hover:border-[#48CAE4]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={emailPrefs[key]}
+                      disabled={savingPrefs}
+                      onChange={() => void toggleEmailPreference(key)}
+                      className="mt-0.5 size-4 accent-[#0096C7]"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-[#00252D]">{label}</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{description}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-5 text-sm text-muted-foreground">Loading preferences...</p>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
     </PageBackground>
   );
 }

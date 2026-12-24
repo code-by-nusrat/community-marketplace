@@ -43,7 +43,7 @@ const sections = [
     title: "Who we share it with",
     paragraphs: ["We do not sell your personal information. We share it only when needed:"],
     bullets: [
-      "With the other party in a transaction (a seller sees the buyer's shipping address).",
+      "With the other party in a transaction (a seller sees the user's shipping address).",
       "With service providers for payments, hosting and image delivery.",
       "With our AI provider when you chat with the assistant.",
       "With authorities when the law requires it.",

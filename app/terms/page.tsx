@@ -29,7 +29,7 @@ const sections: LegalSection[] = [
     id: "our-role",
     title: "Our role as a marketplace",
     paragraphs: [
-      "Bechedaw is a platform that connects buyers and sellers in the community. We are not the seller of the items listed, and we do not own, inspect or guarantee them. Each sale is a contract between the buyer and the seller.",
+      "Bechedaw is a platform that connects users and sellers in the community. We are not the seller of the items listed, and we do not own, inspect or guarantee them. Each sale is a contract between the user and the seller.",
     ],
   },
   {
@@ -60,7 +60,7 @@ const sections: LegalSection[] = [
     bullets: [
       "To sell, you may need to submit a seller application that we review and approve.",
       "Only list items you legally own and are allowed to sell.",
-      "Ship sold items promptly and keep buyers updated through order status.",
+      "Ship sold items promptly and keep users updated through order status.",
       "We may hold, delay or reverse payouts in cases of fraud, disputes or policy violations.",
     ],
   },
