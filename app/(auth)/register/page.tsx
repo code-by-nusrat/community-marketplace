@@ -23,6 +23,54 @@ const invalidClass = "border-red-400 focus-visible:border-red-500 focus-visible:
 
 const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+type SignUpFailure = {
+  status?: number | string;
+  code?: string;
+  message?: string;
+};
+
+function sanitizeDiagnostic(value: unknown, maxLength = 240): string | undefined {
+  if (typeof value !== "string" || !value) return undefined;
+  return value
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email]")
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .replace(/\b[A-Za-z0-9_-]{32,}\b/g, "[token]")
+    .slice(0, maxLength);
+}
+
+function logSignUpFailure(context: string, failure: SignUpFailure) {
+  // Logs only status, Better Auth error code, and a sanitized message.
+  console.error(`[auth] ${context}`, {
+    status: failure.status,
+    code: failure.code,
+    message: sanitizeDiagnostic(failure.message),
+  });
+}
+
+function safeSignUpMessage(failure: SignUpFailure): string {
+  const code = failure.code ?? "";
+  const message = failure.message ?? "";
+  const safeMessage = sanitizeDiagnostic(message);
+
+  if (code === "INVALID_ORIGIN" || code === "MISSING_OR_NULL_ORIGIN") {
+    return "This sign-up request came from an unrecognized origin. Please reload the page and try again.";
+  }
+  if (code === "USER_ALREADY_EXISTS" || /already exists/i.test(message)) {
+    return "An account with this email already exists. Please sign in instead.";
+  }
+  const status = Number(failure.status);
+  if (
+    status >= 400 &&
+    status < 500 &&
+    safeMessage &&
+    safeMessage === message &&
+    !/[{}<>]/.test(safeMessage)
+  ) {
+    return safeMessage;
+  }
+  return "Unable to create your account. Please try again.";
+}
+
 type RoleChoice = "user" | "seller";
 type Field = "name" | "email" | "password" | "image";
 type FieldErrors = Partial<Record<Field, string>>;
@@ -167,11 +215,12 @@ export default function RegisterPage() {
       } as Parameters<typeof signUp.email>[0]);
 
       if (signUpError) {
-        console.error("sign-up error:", signUpError);
-        setError(
-          signUpError.message ||
-          `Registration failed (status ${signUpError.status ?? "unknown"}).`,
-        );
+        logSignUpFailure("sign-up failed", {
+          status: signUpError.status,
+          code: signUpError.code,
+          message: signUpError.message,
+        });
+        setError(safeSignUpMessage(signUpError));
         return;
       }
 
@@ -187,12 +236,10 @@ export default function RegisterPage() {
         router.refresh();
       }, 1200);
     } catch (err) {
-      console.error("sign-up exception:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not reach the server. Is npm run dev running?",
-      );
+      logSignUpFailure("sign-up exception", {
+        message: err instanceof Error ? err.message : String(err),
+      });
+      setError("Unable to reach the authentication server. Please check your connection and try again.");
     } finally {
       setLoading(false);
     }

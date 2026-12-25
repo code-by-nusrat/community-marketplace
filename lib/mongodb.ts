@@ -14,8 +14,11 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export function getMongoDb(): Db {
-  // Uses the database name in the URI (e.g. .../bechedaw?...) or "bechedaw" if none is given
-  return client.db(process.env.MONGODB_DB || undefined)
+  // Must match the Express backend (server/src/config/db.ts) and the seed script
+  // (client/scripts/seed.ts), both of which use marketPlaceDB.
+  // client.db(undefined) falls back to the URI's database name or "test", which
+  // would make existing users/accounts invisible to Better Auth sign-in.
+  return client.db(process.env.MONGODB_DB || "marketPlaceDB")
 }
 
 export { client }

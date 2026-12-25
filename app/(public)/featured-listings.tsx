@@ -6,6 +6,14 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, MapPin, Sparkles, Tag } from "lucide-react";
 
 import { formatMoney, publicApi, type Listing } from "@/lib/dashboard-api";
+import { cn } from "@/lib/utils";
+import {
+  AvailabilityChip,
+  isSoldOut,
+  LISTING_SOLD_EVENT,
+  SoldOutBadge,
+  usePurchasePermission,
+} from "@/components/marketplace/listing-availability";
 
 const TONES = [
   { main: "#3D879C", second: "#6BAFBD" },
@@ -21,6 +29,7 @@ const FALLBACK_IMAGE =
 
 export function FeaturedListings() {
   const [items, setItems] = useState<Listing[]>([]);
+  const permission = usePurchasePermission();
   const still = Boolean(useReducedMotion());
 
   useEffect(() => {
@@ -34,6 +43,20 @@ export function FeaturedListings() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const onSold = (event: Event) => {
+      const listingId = (event as CustomEvent<{ listingId?: string }>).detail?.listingId;
+      if (!listingId) return;
+      setItems((prev) =>
+        prev.map((item) =>
+          item._id === listingId ? { ...item, status: "sold" } : item,
+        ),
+      );
+    };
+    window.addEventListener(LISTING_SOLD_EVENT, onSold);
+    return () => window.removeEventListener(LISTING_SOLD_EVENT, onSold);
   }, []);
 
   if (items.length === 0) return null;
@@ -50,7 +73,7 @@ export function FeaturedListings() {
         />
       ))}
 
-      <div className="relative mx-auto max-w-7xl">
+      <div className="relative mx-auto max-w-5xl">
         <motion.div
           initial={still ? false : { opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -87,10 +110,11 @@ export function FeaturedListings() {
           </Link>
         </motion.div>
 
-        <div className="mt-14 grid gap-7 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item, index) => {
             const tone = TONES[index % TONES.length]!;
             const gradient = `linear-gradient(135deg, ${tone.main}, ${tone.second})`;
+            const sold = isSoldOut(item.status);
             return (
               <motion.article
                 key={item._id}
@@ -99,11 +123,11 @@ export function FeaturedListings() {
                 viewport={{ once: true, amount: 0.15 }}
                 whileHover={still ? undefined : { y: -10, rotate: index % 2 ? 1.2 : -1.2 }}
                 transition={{ type: "spring", stiffness: 130, damping: 14, delay: still ? 0 : (index % 3) * 0.12 }}
-                className="group flex min-w-0 flex-col rounded-4xl rounded-tr-none p-1 shadow-xl transition-shadow hover:shadow-2xl"
+                className="group flex min-w-0 flex-col rounded-3xl rounded-tr-none p-1 shadow-lg transition-shadow hover:shadow-2xl"
                 style={{ background: gradient }}
               >
-                <div className="flex flex-1 flex-col overflow-hidden rounded-[1.75rem] rounded-tr-none bg-white">
-                  <div className="relative aspect-4/3 overflow-hidden bg-[#EEF6F8]">
+                <div className="flex flex-1 flex-col overflow-hidden rounded-[1.25rem] rounded-tr-none bg-white">
+                  <div className="relative aspect-16/10 overflow-hidden bg-[#EEF6F8]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.images[0] || FALLBACK_IMAGE} alt={item.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-110 group-hover:rotate-1" />
                     <motion.span
@@ -112,48 +136,72 @@ export function FeaturedListings() {
                       animate={still ? undefined : { left: ["-30%", "130%"] }}
                       transition={{ duration: 1.5, delay: index * 0.4, repeat: Infinity, repeatDelay: 3 }}
                     />
-                    {item.isFeatured && (
-                      <motion.span
-                        className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-linear-to-r from-[#C29455] to-[#CFA968] px-3 py-1 text-xs font-bold text-white shadow-lg"
-                        animate={still ? undefined : { y: [0, -5, 0], scale: [1, 1.08, 1] }}
-                        transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                      >
-                        <Sparkles className="size-3" /> Featured
-                      </motion.span>
-                    )}
+                    {sold && <div className="pointer-events-none absolute inset-0 bg-[#00252D]/25" aria-hidden />}
+                    <div className="absolute top-3 left-3 flex flex-wrap gap-2">
+                      {item.isFeatured && (
+                        <motion.span
+                          className="inline-flex items-center gap-1 rounded-full bg-linear-to-r from-[#C29455] to-[#CFA968] px-3 py-1 text-xs font-bold text-white shadow-lg"
+                          animate={still ? undefined : { y: [0, -5, 0], scale: [1, 1.08, 1] }}
+                          transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                        >
+                          <Sparkles className="size-3" /> Featured
+                        </motion.span>
+                      )}
+                      {sold && <SoldOutBadge className="px-3 py-1 text-xs" />}
+                    </div>
                     <motion.span
-                      className="absolute right-3 bottom-3 inline-flex origin-left items-center gap-2 rounded-xl rounded-tr-none py-1.5 pr-3 pl-6 text-lg font-black text-white shadow-lg"
+                      className="absolute right-3 bottom-3 inline-flex origin-left items-center gap-2 rounded-xl rounded-tr-none py-1 pr-2.5 pl-5 text-sm font-black text-white shadow-lg"
                       style={{ background: gradient }}
                       animate={still ? undefined : { rotate: [-5, 4, -5] }}
                       transition={{ duration: 2.6, delay: index * 0.2, repeat: Infinity, ease: "easeInOut" }}
                     >
-                      <span aria-hidden className="absolute left-2 h-2.5 w-2.5 rounded-full bg-white" />
+                      <span aria-hidden className="absolute left-2 h-2 w-2 rounded-full bg-white" />
                       {formatMoney(item.price)}
                     </motion.span>
                   </div>
 
-                  <div className="flex flex-1 flex-col p-5">
+                  <div className={cn("flex flex-1 flex-col p-3.5", sold && "opacity-80")}>
                     <div className="flex items-center justify-between gap-3">
                       <p className="text-xs font-bold tracking-wide uppercase" style={{ color: tone.main }}>
                         {item.categoryName || "Listing"}
                       </p>
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 capitalize">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 capitalize">
                         {item.condition}
                       </span>
                     </div>
-                    <h3 className="mt-2 truncate text-lg font-black text-[#00252D]">{item.title}</h3>
-                    <p className="mt-2 line-clamp-2 flex-1 text-sm text-slate-500">{item.description}</p>
-                    <p className="mt-3 flex items-center gap-1 text-xs text-slate-500">
+                    <div className="mt-2">
+                      <AvailabilityChip status={sold ? "sold" : item.status} />
+                    </div>
+                    <h3 className="mt-2 truncate text-base font-black text-[#00252D]">{item.title}</h3>
+                    <p className="mt-1 line-clamp-1 flex-1 text-xs text-slate-500">{item.description}</p>
+                    <p className="mt-2 flex items-center gap-1 text-xs text-slate-500">
                       <MapPin className="h-3.5 w-3.5" style={{ color: tone.main }} />
                       {item.location}
                     </p>
-                    <Link
-                      href={`/listings/${item._id}`}
-                      className="mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-full text-sm font-bold text-white shadow-md transition hover:brightness-110"
-                      style={{ background: gradient }}
-                    >
-                      View Details <ArrowRight className="size-4 transition-transform group-hover:translate-x-1.5" />
-                    </Link>
+                    <div className="mt-3 flex items-center gap-2">
+                      <Link
+                        href={`/listings/${item._id}`}
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-xs whitespace-nowrap font-bold text-white shadow-md transition hover:brightness-110"
+                        style={{ background: gradient }}
+                      >
+                        View Details <ArrowRight className="size-4 transition-transform group-hover:translate-x-1.5" />
+                      </Link>
+                      {sold ? (
+                        <span className="inline-flex h-9 shrink-0 cursor-not-allowed items-center rounded-full bg-slate-200 px-3 text-xs font-bold text-slate-500 ring-1 ring-slate-300">
+                          SOLD OUT
+                        </span>
+                      ) : (
+                        permission.canPurchase &&
+                        permission.userId !== item.sellerId && (
+                          <Link
+                            href={`/listings/${item._id}#purchase`}
+                            className="inline-flex h-9 shrink-0 items-center rounded-full bg-linear-to-r from-[#BF825C] to-[#AD6279] px-3 text-xs font-bold text-white shadow-md transition hover:brightness-110"
+                          >
+                            Buy now
+                          </Link>
+                        )
+                      )}
+                    </div>
                   </div>
                 </div>
               </motion.article>

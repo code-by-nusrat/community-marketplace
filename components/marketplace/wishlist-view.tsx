@@ -13,6 +13,7 @@ import {
   type WishlistItem,
 } from "@/lib/dashboard-api";
 import { toast } from "@/lib/toast";
+import { AvailabilityChip, isSoldOut, LISTING_SOLD_EVENT, SoldOutBadge } from "./listing-availability";
 
 type SavedEntry = {
   listing: Listing;
@@ -35,9 +36,10 @@ function WishlistCard({ entry, accent, onRemove }: {
 }) {
   const { listing, priceAtSave, priceDrop } = entry;
   const href = `/listings/${listing._id}`;
+  const sold = isSoldOut(listing.status);
 
   return (
-    <article className={`group flex flex-col overflow-hidden rounded-2xl border-2 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${accent.border} ${accent.tint}`}>
+    <article className={`group flex flex-col overflow-hidden rounded-2xl border-2 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${accent.border} ${accent.tint} ${sold ? "opacity-80" : ""}`}>
       <div className={`h-1.5 bg-linear-to-r ${accent.bar}`} />
       <div className="relative m-2 h-36 overflow-hidden rounded-xl bg-white">
         {listing.images[0] ? (
@@ -46,9 +48,13 @@ function WishlistCard({ entry, accent, onRemove }: {
         ) : (
           <span className="grid h-full place-items-center text-3xl font-black text-slate-300">{listing.title.charAt(0)}</span>
         )}
-        <span className={`absolute top-2 left-2 rounded-full bg-linear-to-r px-2.5 py-0.5 text-[11px] font-bold text-white capitalize ${accent.bar}`}>
-          {listing.condition.replace("-", " ")}
-        </span>
+        {sold && <div className="pointer-events-none absolute inset-0 bg-[#00252D]/25" aria-hidden />}
+        <div className="absolute top-2 left-2 flex flex-wrap gap-1.5">
+          <span className={`rounded-full bg-linear-to-r px-2.5 py-0.5 text-[11px] font-bold text-white capitalize ${accent.bar}`}>
+            {listing.condition.replace("-", " ")}
+          </span>
+          {sold && <SoldOutBadge className="px-2.5 py-0.5 text-[11px]" />}
+        </div>
         <button
           type="button"
           onClick={() => onRemove(listing._id)}
@@ -62,6 +68,7 @@ function WishlistCard({ entry, accent, onRemove }: {
 
       <div className="flex flex-1 flex-col gap-1.5 px-3 pb-3">
         <h2 className="truncate text-sm font-extrabold text-[#00252D]">{listing.title}</h2>
+        <AvailabilityChip status={sold ? "sold" : listing.status} className="w-fit" />
         <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
           <span className="flex min-w-0 items-center gap-1">
             <MapPin className="h-3 w-3 shrink-0" /> <span className="truncate">{listing.location}</span>
@@ -77,9 +84,15 @@ function WishlistCard({ entry, accent, onRemove }: {
         ) : null}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           <p className="text-base font-black text-[#00252D] tabular-nums">{formatMoney(listing.price)}</p>
-          <Link href={href} className={`inline-flex h-8 items-center gap-1 rounded-full bg-linear-to-r px-3 text-xs font-bold text-white hover:brightness-110 ${accent.bar}`}>
-            View <ArrowRight className="h-3 w-3" />
-          </Link>
+          {sold ? (
+            <span className="inline-flex h-8 cursor-not-allowed items-center rounded-full bg-slate-200 px-3 text-xs font-bold text-slate-500 ring-1 ring-slate-300">
+              SOLD OUT
+            </span>
+          ) : (
+            <Link href={href} className={`inline-flex h-8 items-center gap-1 rounded-full bg-linear-to-r px-3 text-xs font-bold text-white hover:brightness-110 ${accent.bar}`}>
+              View <ArrowRight className="h-3 w-3" />
+            </Link>
+          )}
         </div>
       </div>
     </article>
@@ -136,6 +149,22 @@ export function WishlistView({ embedded = false }: { embedded?: boolean }) {
       cancelled = true;
     };
   }, [isPending, session?.user, loadKey]);
+
+  useEffect(() => {
+    const onSold = (event: Event) => {
+      const listingId = (event as CustomEvent<{ listingId?: string }>).detail?.listingId;
+      if (!listingId) return;
+      setEntries((prev) =>
+        prev.map((entry) =>
+          entry.listing._id === listingId
+            ? { ...entry, listing: { ...entry.listing, status: "sold" } }
+            : entry,
+        ),
+      );
+    };
+    window.addEventListener(LISTING_SOLD_EVENT, onSold);
+    return () => window.removeEventListener(LISTING_SOLD_EVENT, onSold);
+  }, []);
 
   async function handleRemove(listingId: string) {
     try {

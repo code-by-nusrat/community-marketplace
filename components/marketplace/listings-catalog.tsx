@@ -9,6 +9,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Search, SlidersHorizonta
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatMoney, publicApi, type Category, type Listing } from "@/lib/dashboard-api";
+import { cn } from "@/lib/utils";
 import {
   AvailabilityChip,
   isSoldOut,
@@ -131,6 +132,20 @@ export function ListingsCatalog() {
     });
     return () => { cancelled = true; };
   }, [query]);
+
+  useEffect(() => {
+    const onSold = (event: Event) => {
+      const listingId = (event as CustomEvent<{ listingId?: string }>).detail?.listingId;
+      if (!listingId) return;
+      setItems((prev) =>
+        prev.map((item) =>
+          item._id === listingId ? { ...item, status: "sold" } : item,
+        ),
+      );
+    };
+    window.addEventListener(LISTING_SOLD_EVENT, onSold);
+    return () => window.removeEventListener(LISTING_SOLD_EVENT, onSold);
+  }, []);
 
   function update(next: Record<string, string | undefined>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -332,6 +347,7 @@ export function ListingsCatalog() {
               {items.map((item, index) => {
                 const tone = TONES[index % TONES.length]!;
                 const gradient = `linear-gradient(135deg, ${tone.main}, ${tone.second})`;
+                const sold = isSoldOut(item.status);
                 return (
                   <motion.article
                     key={item._id}
@@ -358,7 +374,9 @@ export function ListingsCatalog() {
                           animate={still ? undefined : { left: ["-30%", "130%"] }}
                           transition={{ duration: 1.6, delay: (index % 6) * 0.4, repeat: Infinity, repeatDelay: 4 }}
                         />
+                        {sold && <div className="pointer-events-none absolute inset-0 bg-[#00252D]/25" aria-hidden />}
 
+                        <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-2">
                         {item.isFeatured && (
                           <motion.span
                             className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-linear-to-r from-[#C29455] to-[#CFA968] px-3 py-1 text-xs font-bold text-white shadow-lg"
@@ -368,6 +386,8 @@ export function ListingsCatalog() {
                             <Sparkles className="h-3.5 w-3.5" /> Featured
                           </motion.span>
                         )}
+                        {sold && <SoldOutBadge className="px-3 py-1 text-xs" />}
+                        </div>
 
                         <WishlistButton listingId={item._id} className="absolute top-3 right-3 !h-9 !w-9" />
 
@@ -386,7 +406,7 @@ export function ListingsCatalog() {
                         </span>
                       </div>
 
-                      <div className="flex flex-1 flex-col gap-3 p-5">
+                      <div className={cn("flex flex-1 flex-col gap-3 p-5", sold && "opacity-80")}>
                         <div className="flex items-start justify-between gap-3">
                           <h3 className="min-w-0 truncate text-base font-extrabold text-[#00252D]">{item.title}</h3>
                           <span
@@ -398,20 +418,37 @@ export function ListingsCatalog() {
                           </span>
                         </div>
 
+                        <AvailabilityChip status={sold ? "sold" : item.status} />
+
                         <p className="line-clamp-2 flex-1 text-xs leading-5 text-slate-500">{item.description}</p>
 
                         <div className="flex items-center justify-between gap-2 pt-1">
-                          <span className="min-w-0 truncate rounded-full px-3 py-1 text-xs font-semibold" style={{ backgroundColor: tone.soft, color: tone.main }}>
-                            {item.categoryName || "Listing"}
-                          </span>
-                          <Link
-                            href={`/listings/${item._id}`}
-                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white shadow-md transition hover:brightness-110"
-                            style={{ background: gradient }}
-                          >
-                            View Details
-                            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-                          </Link>
+                         
+                          <div className="flex shrink-0 items-center gap-2">
+                            {sold ? (
+                              <span className="inline-flex h-9 cursor-not-allowed items-center rounded-full bg-slate-200 px-4 text-sm font-bold text-slate-500 ring-1 ring-slate-300">
+                                SOLD OUT
+                              </span>
+                            ) : (
+                              permission.canPurchase &&
+                              permission.userId !== item.sellerId && (
+                                <Link
+                                  href={`/listings/${item._id}#purchase`}
+                                  className="inline-flex h-9 items-center rounded-full bg-linear-to-r from-[#BF825C] to-[#AD6279] px-4 text-sm font-bold text-white shadow-md transition hover:brightness-110"
+                                >
+                                  Buy now
+                                </Link>
+                              )
+                            )}
+                            <Link
+                              href={`/listings/${item._id}`}
+                              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white shadow-md transition hover:brightness-110"
+                              style={{ background: gradient }}
+                            >
+                              View Details
+                              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                            </Link>
+                          </div>
                         </div>
                       </div>
                     </div>

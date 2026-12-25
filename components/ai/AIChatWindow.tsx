@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -14,20 +15,24 @@ const WELCOME: ChatMessage = {
   id: "welcome-message",
   role: "assistant",
   content:
-    "Hi! I'm Bechedaw Assistant. I can help you find products, compare prices, and answer marketplace questions. What are you looking for today?",
+    "Hi! I'm Bechedaw Assistant. I can help you discover products, compare prices, understand listing conditions, and learn how Bechedaw works. What are you looking for today?",
   time: "Now",
 };
 
 const SUGGESTIONS = [
-  "Find used phones under 30,000 BDT.",
-  "Show furniture available in Dhaka.",
+  "Find used phones under 30,000 BDT in Dhaka.",
+  "Show me furniture.",
   "Find affordable laptops.",
   "How can I become a seller?",
   "How does payment work?",
+  "How can I leave a review?",
 ];
 
 function nowTime() {
-  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function nextId(prefix: string) {
@@ -36,7 +41,10 @@ function nextId(prefix: string) {
 
 function conversationHistory(messages: ChatMessage[]) {
   return messages
-    .filter((message) => message.id !== WELCOME.id && message.tone !== "error")
+    .filter(
+      (message) =>
+        message.id !== WELCOME.id && message.tone !== "error",
+    )
     .slice(-12)
     .map(({ role, content }) => ({ role, content }));
 }
@@ -51,68 +59,100 @@ export default function AIChatWindow({
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
+
   const requestIdRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
+
     inputRef.current?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
+
     window.addEventListener("keydown", handleKeyDown);
+
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose]);
 
   useEffect(() => {
     const node = logRef.current;
+
     if (!node) return;
-    node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
+
+    node.scrollTo({
+      top: node.scrollHeight,
+      behavior: "smooth",
+    });
   }, [messages, typing, open]);
 
   async function sendMessage(text: string) {
     const trimmed = text.trim();
+
     if (!trimmed || typing) return;
+
+    if (trimmed.length > 500) return;
 
     const history = conversationHistory(messages);
     const requestId = ++requestIdRef.current;
 
-    setMessages((current) => [
-      ...current,
-      { id: nextId("user"), role: "user", content: trimmed, time: nowTime() },
-    ]);
+    const userMessage: ChatMessage = {
+      id: nextId("user"),
+      role: "user",
+      content: trimmed,
+      time: nowTime(),
+    };
+
+    setMessages((current) => [...current, userMessage]);
     setInput("");
     setTyping(true);
 
     try {
-      const result = await assistantApi.chat({ message: trimmed, history });
+      const result = await assistantApi.chat({
+        message: trimmed,
+        history,
+      });
+
       if (requestId !== requestIdRef.current) return;
+
       setMessages((current) => [
         ...current,
         {
           id: nextId("assistant"),
           role: "assistant",
-          content: result.reply,
-          products: result.listings,
+          content:
+            result.reply || "I couldn't find an answer. Please try again.",
+          products: Array.isArray(result.listings)
+            ? result.listings
+            : [],
           time: nowTime(),
         },
       ]);
     } catch (error) {
       if (requestId !== requestIdRef.current) return;
-      const detail = error instanceof Error ? error.message : "Please try again.";
+
+      const detail =
+        error instanceof Error
+          ? error.message
+          : "Please check your internet connection.";
+
       setMessages((current) => [
         ...current,
         {
           id: nextId("error"),
           role: "assistant",
           tone: "error",
-          content: `Sorry, I couldn't reach the assistant service. ${detail} Please try again in a moment.`,
+          content: `Sorry, I couldn't reach Bechedaw Assistant. ${detail}`,
           time: nowTime(),
         },
       ]);
     } finally {
-      if (requestId === requestIdRef.current) setTyping(false);
+      if (requestId === requestIdRef.current) {
+        setTyping(false);
+      }
     }
   }
 
@@ -142,15 +182,20 @@ export default function AIChatWindow({
     >
       <header className="flex shrink-0 items-center gap-3 bg-[#002F39] px-4 py-3 text-white">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#48CAE4] text-[#03161D]">
-          <Sparkles className="size-5" aria-hidden />
+          <Sparkles className="size-5" />
         </span>
+
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-extrabold">Bechedaw Assistant</h2>
+          <h2 className="truncate text-sm font-extrabold">
+            Bechedaw Assistant
+          </h2>
+
           <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#BFE7F1]">
-            <span className="size-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/20" />
-            Online · live marketplace data
+            <span className="size-2 rounded-full bg-emerald-400" />
+            AI Shopping Assistant
           </p>
         </div>
+
         <Button
           type="button"
           variant="ghost"
@@ -158,10 +203,11 @@ export default function AIChatWindow({
           onClick={clearChat}
           title="Clear chat"
           aria-label="Clear chat"
-          className="size-8 shrink-0 cursor-pointer rounded-lg text-[#BFE7F1] hover:bg-white/10 hover:text-white"
+          className="size-8 rounded-lg text-[#BFE7F1] hover:bg-white/10 hover:text-white"
         >
           <Trash2 className="size-4" />
         </Button>
+
         <Button
           type="button"
           variant="ghost"
@@ -169,15 +215,18 @@ export default function AIChatWindow({
           onClick={onClose}
           title="Close chat"
           aria-label="Close chat"
-          className="size-8 shrink-0 cursor-pointer rounded-lg text-[#BFE7F1] hover:bg-white/10 hover:text-white"
+          className="size-8 rounded-lg text-[#BFE7F1] hover:bg-white/10 hover:text-white"
         >
           <X className="size-4" />
         </Button>
       </header>
 
       <div className="flex shrink-0 items-start gap-2 border-b border-[#E0E9EC] bg-[#EAF8FC] px-4 py-2 text-[11px] leading-4 text-[#0A6A83]">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        <p>Answers are grounded in approved Bechedaw listings and marketplace rules.</p>
+        <Info className="mt-0.5 size-3.5 shrink-0" />
+        <p>
+          Product recommendations are based on marketplace listings.
+          Availability and prices should be verified from the listing.
+        </p>
       </div>
 
       <div
@@ -192,28 +241,29 @@ export default function AIChatWindow({
           <AIMessage key={message.id} message={message} />
         ))}
 
-        {typing ? (
+        {typing && (
           <div className="flex items-start gap-2" aria-live="polite">
-            <span
-              className="grid size-7 shrink-0 place-items-center rounded-full bg-[#48CAE4] text-[#03161D]"
-              aria-hidden
-            >
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#48CAE4] text-[#03161D]">
               <Bot className="size-4" />
             </span>
+
             <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm bg-white px-3.5 py-3 ring-1 ring-[#E0E9EC]">
-              <span className="size-1.5 animate-bounce rounded-full bg-[#0A6A83] motion-reduce:animate-none" />
-              <span className="size-1.5 animate-bounce rounded-full bg-[#0A6A83] [animation-delay:150ms] motion-reduce:animate-none" />
-              <span className="size-1.5 animate-bounce rounded-full bg-[#0A6A83] [animation-delay:300ms] motion-reduce:animate-none" />
-              <span className="sr-only">Bechedaw Assistant is thinking</span>
+              <span className="size-1.5 animate-bounce rounded-full bg-[#0A6A83]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-[#0A6A83] [animation-delay:150ms]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-[#0A6A83] [animation-delay:300ms]" />
+              <span className="sr-only">
+                Bechedaw Assistant is thinking
+              </span>
             </div>
           </div>
-        ) : null}
+        )}
       </div>
 
       <div className="shrink-0 border-t border-[#E0E9EC] bg-white px-3 pt-2.5">
         <p className="mb-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
           Suggested prompts
         </p>
+
         <div className="flex gap-1.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SUGGESTIONS.map((suggestion) => (
             <button
@@ -221,7 +271,7 @@ export default function AIChatWindow({
               type="button"
               onClick={() => void sendMessage(suggestion)}
               disabled={typing}
-              className="shrink-0 cursor-pointer rounded-full border border-[#BFE7F1] bg-[#F6FAFB] px-3 py-1.5 text-[11px] font-semibold text-[#0A6A83] transition-colors hover:border-[#48CAE4] hover:bg-[#EAF8FC] disabled:cursor-not-allowed disabled:opacity-50"
+              className="shrink-0 rounded-full border border-[#BFE7F1] bg-[#F6FAFB] px-3 py-1.5 text-[11px] font-semibold text-[#0A6A83] hover:border-[#48CAE4] hover:bg-[#EAF8FC] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {suggestion}
             </button>
@@ -246,12 +296,13 @@ export default function AIChatWindow({
           disabled={typing}
           className="h-11 min-w-0 flex-1 rounded-xl border-[#DFE9EC] bg-[#FAFCFD] text-sm"
         />
+
         <Button
           type="submit"
           size="icon"
           disabled={!input.trim() || typing}
           aria-label="Send message"
-          className="size-11 shrink-0 cursor-pointer rounded-xl bg-[#48CAE4] text-[#03161D] hover:bg-[#90E0EF] disabled:opacity-50"
+          className="size-11 shrink-0 rounded-xl bg-[#48CAE4] text-[#03161D] hover:bg-[#90E0EF] disabled:opacity-50"
         >
           <Send className="size-5" />
         </Button>

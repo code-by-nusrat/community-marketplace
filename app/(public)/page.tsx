@@ -13,7 +13,7 @@ export default function HomePage() {
     <>
       <HeroSlider />
       <HowItWorks />
-     <PopularCategories></PopularCategories>
+      <PopularCategories></PopularCategories>
       <FeaturedListings />
       <WhyChoose />
       <Testimonials />

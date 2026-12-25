@@ -1,12 +1,12 @@
 import { dashboardApi } from "./dashboard-api";
-import { getAuthToken } from "./api";
+import { getAuthTokenOrThrow } from "./api";
 
 /**
  * Downloads the server-generated PDF invoice for a paid order.
  * The server owns the receipt number, payment details, and PDF layout.
  */
 export async function downloadPdfInvoice(orderId: string): Promise<string> {
-  const token = await getAuthToken();
+  const token = await getAuthTokenOrThrow();
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
 

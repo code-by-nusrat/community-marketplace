@@ -16,6 +16,75 @@ import { signIn } from "@/lib/auth-client";
 // Where users land after logging in
 const AFTER_LOGIN = "/";
 
+type SignInFailure = {
+  status?: number | string;
+  code?: string;
+  message?: string;
+};
+
+function sanitizeDiagnostic(value: unknown, maxLength = 240): string | undefined {
+  if (typeof value !== "string" || !value) return undefined;
+  return value
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email]")
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .replace(/\b[A-Za-z0-9_-]{32,}\b/g, "[token]")
+    .slice(0, maxLength);
+}
+
+function logSignInFailure(context: string, failure: SignInFailure) {
+  // Logs only status, Better Auth error code, and a sanitized message.
+  // Never logs the password, cookies, tokens, or secrets.
+  console.error(`[auth] ${context}`, {
+    status: failure.status,
+    code: failure.code,
+    message: sanitizeDiagnostic(failure.message),
+  });
+}
+
+function safeSignInMessage(failure: SignInFailure): string {
+  const code = failure.code ?? "";
+  const message = failure.message ?? "";
+  const lower = message.toLowerCase();
+
+  if (failure.status === 429 || code.includes("RATE_LIMIT")) {
+    return "Too many sign-in attempts. Please try again later.";
+  }
+  if (
+    code === "INVALID_CREDENTIALS" ||
+    code === "INVALID_EMAIL_OR_PASSWORD" ||
+    lower.includes("invalid") ||
+    failure.status === 401
+  ) {
+    return "Invalid email or password.";
+  }
+  if (code === "EMAIL_NOT_VERIFIED" || lower.includes("verify")) {
+    return "Please verify your email address before signing in.";
+  }
+  if (lower.includes("banned") || lower.includes("suspended")) {
+    return "This account is unavailable. Please contact support.";
+  }
+  if (
+    failure.status === "UNKNOWN_ERROR" ||
+    failure.status === undefined ||
+    lower.includes("fetch") ||
+    lower.includes("network")
+  ) {
+    return "Unable to reach the authentication server. Please check your connection and try again.";
+  }
+  const status = Number(failure.status);
+  const safeMessage = sanitizeDiagnostic(message);
+  if (
+    status >= 400 &&
+    status < 500 &&
+    safeMessage &&
+    safeMessage === message &&
+    !/[{}<>]/.test(safeMessage)
+  ) {
+    return safeMessage;
+  }
+  return "Unable to sign in. Please try again.";
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -48,10 +117,12 @@ function LoginForm() {
       });
 
       if (signInError) {
-        const message = signInError.message?.toLowerCase().includes("invalid")
-          ? "Invalid email or password."
-          : (signInError.message ?? "Unable to sign in. Please try again.");
-        setError(message);
+        logSignInFailure("sign-in failed", {
+          status: signInError.status,
+          code: signInError.code,
+          message: signInError.message,
+        });
+        setError(safeSignInMessage(signInError));
         return;
       }
 
@@ -59,7 +130,10 @@ function LoginForm() {
       router.push(AFTER_LOGIN);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to sign in. Please try again.");
+      logSignInFailure("sign-in exception", {
+        message: err instanceof Error ? err.message : String(err),
+      });
+      setError("Unable to reach the authentication server. Please check your connection and try again.");
     } finally {
       setLoading(false);
     }

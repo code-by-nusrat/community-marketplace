@@ -26,6 +26,7 @@ import {
 } from "@/components/dashboard/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { usePurchasePermission } from "@/components/marketplace/listing-availability";
 import { authClient } from "@/lib/auth-client";
 import {
   dashboardApi,
@@ -56,6 +57,7 @@ export default function OrderDetailsPage() {
   const reduceMotion = useReducedMotion();
 
   const { data: session, isPending } = authClient.useSession();
+  const permission = usePurchasePermission();
 
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -171,6 +173,10 @@ export default function OrderDetailsPage() {
   }
 
   async function handlePay() {
+    if (!permission.canPurchase) {
+      toast.error(permission.reason ?? "You are not allowed to pay for orders.");
+      return;
+    }
     if (!order) return;
 
     setBusy(true);
@@ -633,7 +639,8 @@ export default function OrderDetailsPage() {
                   </div>
 
                   <div className="mt-5 grid gap-3">
-                    {order.paymentStatus === "unpaid" &&
+                    {permission.canPurchase &&
+                      order.paymentStatus === "unpaid" &&
                       order.status === "pending" && (
                         <Button
                           onClick={() => void handlePay()}

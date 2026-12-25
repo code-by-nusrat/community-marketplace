@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { usePurchasePermission } from "@/components/marketplace/listing-availability";
 import {
   StatusBadge,
   orderStatusTone,
@@ -111,6 +112,7 @@ export default function MyOrdersPage() {
   const router = useRouter();
   const reduce = useReducedMotion();
   const { data: session, isPending } = authClient.useSession();
+  const permission = usePurchasePermission();
 const payingOrdersRef = useRef(new Set<string>());
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -176,6 +178,11 @@ const payingOrdersRef = useRef(new Set<string>());
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (!permission.canPurchase) {
+      toast.error(permission.reason ?? "You are not allowed to create orders.");
+      return;
+    }
+
     setError(null);
     setMessage(null);
     setSubmitting(true);
@@ -209,6 +216,10 @@ const payingOrdersRef = useRef(new Set<string>());
   }
 
   async function handlePay(order: Order) {
+  if (!permission.canPurchase) {
+    toast.error(permission.reason ?? "You are not allowed to pay for orders.");
+    return;
+  }
   // Prevent duplicate checkout requests, including rapid clicks.
   if (payingOrdersRef.current.has(order._id)) {
     return;
@@ -379,15 +390,17 @@ const payingOrdersRef = useRef(new Set<string>());
             </p>
           </motion.div>
 
-          <motion.div whileHover={reduce ? undefined : { scale: 1.06, rotate: -2 }} whileTap={reduce ? undefined : { scale: 0.96 }}>
-            <Button
-              onClick={() => setDialogOpen(true)}
-              className="h-12 rounded-full bg-linear-to-r from-[#0096C7] to-[#48CAE4] px-6 font-bold text-white shadow-lg shadow-[#48CAE4]/40 hover:brightness-110"
-            >
-              <Plus className="mr-2 size-4" />
-              New order
-            </Button>
-          </motion.div>
+          {permission.canPurchase && (
+            <motion.div whileHover={reduce ? undefined : { scale: 1.06, rotate: -2 }} whileTap={reduce ? undefined : { scale: 0.96 }}>
+              <Button
+                onClick={() => setDialogOpen(true)}
+                className="h-12 rounded-full bg-linear-to-r from-[#0096C7] to-[#48CAE4] px-6 font-bold text-white shadow-lg shadow-[#48CAE4]/40 hover:brightness-110"
+              >
+                <Plus className="mr-2 size-4" />
+                New order
+              </Button>
+            </motion.div>
+          )}
         </div>
 
         {/* Statistics */}
@@ -515,14 +528,16 @@ const payingOrdersRef = useRef(new Set<string>());
                       </div>
                     </div>
 
-                    <Button
-                      onClick={() => void handlePay(order)}
-                      disabled={busyId === order._id}
-                      className="h-11 rounded-full bg-linear-to-r from-amber-500 to-orange-500 px-6 font-bold text-white shadow-md hover:brightness-110"
-                    >
-                      {busyId === order._id ? <Loader2 className="mr-1 size-4 animate-spin" /> : <CreditCard className="mr-1 size-4" />}
-                      {busyId === order._id ? "Processing..." : "Pay now"}
-                    </Button>
+                    {permission.canPurchase && (
+                      <Button
+                        onClick={() => void handlePay(order)}
+                        disabled={busyId === order._id}
+                        className="h-11 rounded-full bg-linear-to-r from-amber-500 to-orange-500 px-6 font-bold text-white shadow-md hover:brightness-110"
+                      >
+                        {busyId === order._id ? <Loader2 className="mr-1 size-4 animate-spin" /> : <CreditCard className="mr-1 size-4" />}
+                        {busyId === order._id ? "Processing..." : "Pay now"}
+                      </Button>
+                    )}
                   </motion.li>
                 ))}
               </ul>
