@@ -240,7 +240,8 @@ export type AdminUser = {
   name?: string;
   email: string;
   role: "user" | "seller" | "admin";
-  sellerStatus?: "none" | "pending" | "approved" | "rejected" | "suspended";
+  sellerStatus?: "none" | "pending" | "approved" | "rejected";
+  suspendedUntil?: string | null;
   image?: string;
   phone?: string;
   address?: string;
@@ -252,6 +253,10 @@ export type AdminUser = {
   totalListings?: number;
   totalSpent?: number;
 };
+
+
+
+
 
 export type AdminUserDetails = {
   user: AdminUser;
@@ -311,6 +316,7 @@ export const publicApi = {
 
 export const sellerApi = {
   myListings: () => apiFetch<{ data: Listing[] }>("/listings/mine"),
+
   createListing: (input: {
     title: string;
     description: string;
@@ -324,6 +330,7 @@ export const sellerApi = {
       method: "POST",
       body: JSON.stringify(input),
     }),
+
   updateListing: (
     id: string,
     input: Partial<{
@@ -336,17 +343,28 @@ export const sellerApi = {
       location: string;
     }>,
   ) =>
-    apiFetch<{ data: Listing; message: string }>(`/listings/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: JSON.stringify(input),
-    }),
+    apiFetch<{ data: Listing; message: string }>(
+      `/listings/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(input),
+      },
+    ),
+
   deleteListing: (id: string) =>
-    apiFetch<{ message: string }>(`/listings/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    apiFetch<{ message: string }>(
+      `/listings/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    ),
+
   promoteListing: (id: string, isFeatured: boolean) =>
-    apiFetch<{ data: Listing; message: string }>(`/listings/${encodeURIComponent(id)}/promote`, {
-      method: "PATCH",
-      body: JSON.stringify({ isFeatured }),
-    }),
+    apiFetch<{ data: Listing; message: string }>(
+      `/listings/${encodeURIComponent(id)}/promote`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ isFeatured }),
+      },
+    ),
 };
 
 export const wishlistApi = {
@@ -423,17 +441,22 @@ export const adminApi = {
   users: (params?: Record<string, QueryValue>) =>
     apiFetch<{ users: AdminUser[]; meta: PaginationMeta }>(`/admin/users${buildQuery(params)}`),
   updateUser: (
-    id: string,
-    patch: {
-      role?: "user" | "seller" | "admin";
-      sellerStatus?: "none" | "pending" | "approved" | "rejected" | "suspended";
-      isBanned?: boolean;
-    },
-  ) =>
-    apiFetch<{ message: string; user: AdminUser }>(`/admin/users/${encodeURIComponent(id)}`, {
+  id: string,
+  patch: {
+    role?: "user" | "seller" | "admin";
+    sellerStatus?: "none" | "pending" | "approved" | "rejected";
+    isBanned?: boolean;
+    suspendForDays?: 15;
+    suspendedUntil?: null;
+  },
+) =>
+  apiFetch<{ message: string; user: AdminUser }>(
+    `/admin/users/${encodeURIComponent(id)}`,
+    {
       method: "PATCH",
       body: JSON.stringify(patch),
-    }),
+    },
+  ),
   userOrders: (id: string) =>
     apiFetch<{ orders: Order[] }>(`/admin/users/${encodeURIComponent(id)}/orders`),
   userDetail: (id: string) =>

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import ToastProvider from "@/components/ToastProvider"
 import AIChatButton from "@/components/ai/AIChatButton"
 import { WishlistSync } from "@/components/marketplace/wishlist-button"
+import ConditionalAIChatButton from "./components/ConditionalAIChatButton"
 
 const geist = Geist({
   subsets: ["latin"],
@@ -27,7 +28,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col">
         {children}
         <WishlistSync />
-        <AIChatButton />
+        <ConditionalAIChatButton />
         <ToastProvider />
       </body>
     </html>

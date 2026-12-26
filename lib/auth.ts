@@ -17,6 +17,25 @@ export type SellerStatus =
   | "suspended";
 
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z]).{6,}$/;
+const BLOCKED_MESSAGE =
+  "Your account has been blocked. Please contact support.";
+
+async function findBannedUserByEmail(email: string): Promise<boolean> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return false;
+  const banned = await getMongoDb()
+    .collection("user")
+    .findOne({ email: normalized, isBanned: true }, { projection: { _id: 1 } });
+  return Boolean(banned);
+}
+
+async function isBannedUserId(userId: unknown): Promise<boolean> {
+  if (typeof userId !== "string" || !userId) return false;
+  const banned = await getMongoDb()
+    .collection("user")
+    .findOne({ id: userId, isBanned: true }, { projection: { _id: 1 } });
+  return Boolean(banned);
+}
 
 function normalizeRole(value: unknown): "user" | "seller" {
   return value === "seller" ? "seller" : "user";
@@ -116,6 +135,20 @@ export const auth = betterAuth({
   },
 
   user: {
+    // Gates Google OAuth (and any other OAuth/SSO sign-in) against banned users.
+    // The fresh provider email is checked against MongoDB before a session is issued.
+    validateUserInfo: async ({ user, source }) => {
+      if (
+        source.action === "sign-in" &&
+        typeof user.email === "string" &&
+        (await findBannedUserByEmail(user.email))
+      ) {
+        return {
+          error: "ACCOUNT_BLOCKED",
+          errorDescription: BLOCKED_MESSAGE,
+        };
+      }
+    },
     additionalFields: {
       role: {
         type: "string",
@@ -150,6 +183,15 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    session: {
+      create: {
+        // Universal gate: blocks new session creation for banned accounts across
+        // every authentication method (email/password, Google OAuth, etc.).
+        before: async (session) => {
+          return !(await isBannedUserId(session.userId));
+        },
+      },
+    },
     user: {
       create: {
         before: async (user) => {
@@ -174,6 +216,28 @@ export const auth = betterAuth({
 
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+            // Block banned users from email/password login.
+      if (ctx.path === "/sign-in/email") {
+        const email =
+          typeof ctx.body?.email === "string"
+            ? ctx.body.email.trim().toLowerCase()
+            : "";
+
+        if (email) {
+          const bannedUser = await getMongoDb()
+            .collection("user")
+            .findOne(
+              { email, isBanned: true },
+              { projection: { _id: 1 } },
+            );
+
+          if (bannedUser) {
+            throw new APIError("FORBIDDEN", {
+              message: BLOCKED_MESSAGE,
+            });
+          }
+        }
+      }
       if (ctx.path === "/sign-up/email") {
         assertPasswordStrength(ctx.body?.password);
 
@@ -197,6 +261,26 @@ export const auth = betterAuth({
         if (ctx.body?.newPassword) {
           assertPasswordStrength(ctx.body.newPassword);
         }
+      }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      // Existing sessions and JWTs of a banned account must not keep working.
+      // Always read the latest isBanned flag from MongoDB, not JWT claims.
+      if (
+        ctx.path !== "/get-session" &&
+        ctx.path !== "/token"
+      ) {
+        return;
+      }
+      const returned = ctx.context.returned as
+        | { user?: { id?: unknown } }
+        | null
+        | undefined;
+      const userId = ctx.context.session?.user?.id ?? returned?.user?.id;
+      if (userId && (await isBannedUserId(userId))) {
+        throw new APIError("FORBIDDEN", {
+          message: BLOCKED_MESSAGE,
+        });
       }
     }),
   },

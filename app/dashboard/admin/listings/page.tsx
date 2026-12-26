@@ -46,7 +46,6 @@ type Theme = {
   seg: string;
   text: string;
   dot: string;
-  soft: string;
 };
 
 const STATUS_THEME: Record<string, Theme> = {
@@ -54,41 +53,36 @@ const STATUS_THEME: Record<string, Theme> = {
     label: "Pending",
     rail: "bg-amber-400",
     seg: "bg-amber-400",
-    text: "text-amber-600",
+    text: "text-amber-700",
     dot: "bg-amber-400",
-    soft: "bg-amber-50 border-amber-200",
   },
   approved: {
     label: "Approved",
     rail: "bg-emerald-500",
     seg: "bg-emerald-500",
-    text: "text-emerald-600",
+    text: "text-emerald-700",
     dot: "bg-emerald-500",
-    soft: "bg-emerald-50 border-emerald-200",
   },
   active: {
     label: "Active",
     rail: "bg-sky-500",
     seg: "bg-sky-500",
-    text: "text-sky-600",
+    text: "text-sky-700",
     dot: "bg-sky-500",
-    soft: "bg-sky-50 border-sky-200",
   },
   rejected: {
     label: "Rejected",
     rail: "bg-red-500",
     seg: "bg-red-500",
-    text: "text-red-600",
+    text: "text-red-700",
     dot: "bg-red-500",
-    soft: "bg-red-50 border-red-200",
   },
   sold: {
     label: "Sold",
     rail: "bg-violet-500",
     seg: "bg-violet-500",
-    text: "text-violet-600",
+    text: "text-violet-700",
     dot: "bg-violet-500",
-    soft: "bg-violet-50 border-violet-200",
   },
 };
 
@@ -98,7 +92,6 @@ const DEFAULT_THEME: Theme = {
   seg: "bg-slate-300",
   text: "text-slate-600",
   dot: "bg-slate-300",
-  soft: "bg-slate-50 border-slate-200",
 };
 
 const STATUS_FILTERS = [
@@ -111,7 +104,7 @@ const STATUS_FILTERS = [
 ];
 
 const selectClass =
-  "h-11 w-full rounded-xl border border-[#DCE9ED] bg-white px-3 text-sm font-medium text-[#24434C] outline-none transition-all focus:border-[#48CAE4] focus:ring-4 focus:ring-[#48CAE4]/15";
+  "h-11 w-full rounded-xl border border-[#DCE9ED] bg-[#FAFCFD] px-3 text-sm font-medium text-[#24434C] outline-none transition-all focus:border-[#48CAE4] focus:ring-4 focus:ring-[#48CAE4]/15";
 
 export default function AdminListingsPage() {
   const [items, setItems] = useState<Listing[]>([]);
@@ -126,6 +119,8 @@ export default function AdminListingsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
+  const reduce = useReducedMotion();
+
   useEffect(() => {
     adminApi.categories(true)
       .then((data) => setCategories(data.categories))
@@ -133,41 +128,37 @@ export default function AdminListingsPage() {
   }, []);
 
   const load = useCallback(
-    () =>
-      new Promise<void>((resolve) => {
-        queueMicrotask(async () => {
-          setLoading(true);
+    async () => {
+      setLoading(true);
 
-          try {
-            const data = await adminApi.listings({
-              search: search || undefined,
-              status: status || undefined,
-              categoryId: categoryId || undefined,
-              sort,
-              featured: featured || undefined,
-              page,
-              limit: 20,
-            });
-
-            setItems(data.data);
-            setMeta(data.meta);
-          } catch (error) {
-            toast.error(
-              error instanceof Error
-                ? error.message
-                : "Failed to load listings.",
-            );
-          } finally {
-            setLoading(false);
-            resolve();
-          }
+      try {
+        const data = await adminApi.listings({
+          search: search || undefined,
+          status: status || undefined,
+          categoryId: categoryId || undefined,
+          sort,
+          featured: featured || undefined,
+          page,
+          limit: 20,
         });
-      }),
+
+        setItems(data.data);
+        setMeta(data.meta);
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Failed to load listings.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
     [search, status, categoryId, sort, featured, page],
   );
 
   useEffect(() => {
-    void load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   const review = async (
@@ -230,8 +221,6 @@ export default function AdminListingsPage() {
     setSearch(searchInput.trim());
   };
 
-  const reduce = useReducedMotion();
-
   const breakdown = Object.keys(STATUS_THEME)
     .map((key) => ({
       key,
@@ -251,84 +240,87 @@ export default function AdminListingsPage() {
     String((meta.page - 1) * meta.limit + index + 1).padStart(2, "0");
 
   const cardVariants = {
-    hidden: { opacity: 0, y: 18 },
+    hidden: { opacity: 0, y: 14 },
     visible: (index: number) => ({
       opacity: 1,
       y: 0,
       transition: {
-        duration: 0.4,
-        delay: Math.min(index, 10) * 0.045,
+        duration: 0.35,
+        delay: Math.min(index, 8) * 0.035,
       },
     }),
-    exit: { opacity: 0, scale: 0.97 },
+    exit: { opacity: 0, scale: 0.98 },
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 pb-10">
+    <div className="mx-auto max-w-7xl space-y-6 pb-10">
 
-      {/* HERO HEADER */}
+      {/* HERO */}
       <motion.section
-        initial={reduce ? false : { opacity: 0, y: 20 }}
+        initial={reduce ? false : { opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="relative isolate overflow-hidden rounded-[28px] bg-[#002F39] p-6 text-white shadow-xl shadow-[#002F39]/10 sm:p-9"
+        transition={{ duration: 0.45 }}
+        className="relative isolate overflow-hidden rounded-[30px] border border-[#D9EFF2] bg-gradient-to-br from-[#DDF8FC] via-[#F5FBFC] to-[#FFF3DE] p-6 shadow-sm sm:p-9"
       >
-        <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-80 w-80 rounded-full bg-[#48CAE4]/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 left-1/3 -z-10 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-[#48CAE4]/25 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 left-1/3 -z-10 h-48 w-72 rounded-full bg-pink-200/30 blur-3xl" />
 
-        <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-          <div>
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold tracking-widest text-[#90E0EF] backdrop-blur">
+        <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+          <div className="max-w-2xl">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/90 bg-white/85 px-3 py-1.5 text-[11px] font-extrabold tracking-[0.16em] text-[#087F98] shadow-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              BECHEDAW ADMIN CONTROL
+              ADMIN · LISTINGS
             </div>
 
-            <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
-              Listing
-              <span className="text-[#48CAE4]"> Studio.</span>
+            <h1 className="text-4xl font-black tracking-tight text-[#00252D] sm:text-5xl">
+              Listing{" "}
+              <span className="bg-gradient-to-r from-[#0096C7] via-[#4779D9] to-[#D946A6] bg-clip-text text-transparent">
+                Studio.
+              </span>
             </h1>
 
-            <p className="mt-3 max-w-xl text-sm leading-6 text-white/65 sm:text-base">
-              Your marketplace moderation center. Review listings,
-              manage visibility, and keep the community trustworthy.
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[#526C75] sm:text-base">
+              Manage marketplace listings, review submissions, and keep
+              Bechedaw a safe and trusted community marketplace.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:min-w-[300px]">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white/60">
-                <Package className="h-4 w-4 text-[#48CAE4]" />
+            <div className="relative overflow-hidden rounded-2xl border border-[#BDE8EF] bg-white/75 p-4 shadow-sm backdrop-blur">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#607B84]">
+                <span className="rounded-lg bg-[#DDF7FC] p-2 text-[#0096C7]">
+                  <Package className="h-4 w-4" />
+                </span>
                 Total listings
               </div>
+
               <motion.p
                 key={meta.total}
-                initial={reduce ? false : { opacity: 0, y: 8 }}
+                initial={reduce ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-2 text-3xl font-black tabular-nums"
+                className="mt-3 text-3xl font-black text-[#00252D] tabular-nums"
               >
                 {loading ? "..." : meta.total}
               </motion.p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white/60">
-                <TrendingUp className="h-4 w-4 text-amber-300" />
+            <div className="relative overflow-hidden rounded-2xl border border-[#F5E2B9] bg-white/75 p-4 shadow-sm backdrop-blur">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#607B84]">
+                <span className="rounded-lg bg-amber-100 p-2 text-amber-600">
+                  <Eye className="h-4 w-4" />
+                </span>
                 Pending review
               </div>
-              <p className="mt-2 text-3xl font-black tabular-nums text-amber-300">
+
+              <p className="mt-3 text-3xl font-black text-amber-600 tabular-nums">
                 {loading ? "..." : pendingOnPage}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="relative mt-8 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <motion.div
-            initial={reduce ? false : { width: 0 }}
-            animate={{ width: "100%" }}
-            transition={{ duration: 1.2, ease: "easeOut" }}
-            className="h-full rounded-full bg-gradient-to-r from-[#48CAE4] via-[#90E0EF] to-violet-400"
-          />
+        <div className="pointer-events-none absolute right-8 top-8 hidden rotate-6 rounded-2xl bg-[#0096C7] p-3 text-white shadow-lg sm:block">
+          <Package className="h-6 w-6" />
         </div>
       </motion.section>
 
@@ -340,7 +332,7 @@ export default function AdminListingsPage() {
             count: pendingOnPage,
             icon: Eye,
             color: "text-amber-600",
-            bg: "bg-amber-100",
+            bg: "bg-amber-50",
             gradient: "from-amber-400 to-orange-300",
           },
           {
@@ -348,7 +340,7 @@ export default function AdminListingsPage() {
             count: featuredOnPage,
             icon: Star,
             color: "text-violet-600",
-            bg: "bg-violet-100",
+            bg: "bg-violet-50",
             gradient: "from-violet-500 to-fuchsia-400",
           },
           {
@@ -356,7 +348,7 @@ export default function AdminListingsPage() {
             count: items.length,
             icon: LayoutGrid,
             color: "text-cyan-700",
-            bg: "bg-cyan-100",
+            bg: "bg-cyan-50",
             gradient: "from-cyan-500 to-sky-400",
           },
         ].map((stat, index) => {
@@ -365,30 +357,25 @@ export default function AdminListingsPage() {
           return (
             <motion.div
               key={stat.label}
-              initial={reduce ? false : { opacity: 0, y: 20 }}
+              initial={reduce ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1, duration: 0.4 }}
-              whileHover={reduce ? undefined : { y: -5 }}
-              className="group relative overflow-hidden rounded-2xl border border-[#E4EEF1] bg-white p-5 shadow-sm transition-shadow hover:shadow-lg"
+              transition={{ delay: index * 0.08 }}
+              whileHover={reduce ? undefined : { y: -3 }}
+              className="group relative overflow-hidden rounded-2xl border border-[#E1EDF0] bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
             >
               <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${stat.gradient}`} />
 
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-slate-500">
+                  <p className="text-sm font-semibold text-[#71868D]">
                     {stat.label}
                   </p>
-                  <motion.p
-                    key={stat.count}
-                    initial={reduce ? false : { scale: 0.8 }}
-                    animate={{ scale: 1 }}
-                    className="mt-2 text-3xl font-black text-[#002F39] tabular-nums"
-                  >
+                  <p className="mt-2 text-3xl font-black text-[#00252D] tabular-nums">
                     {loading ? "..." : stat.count}
-                  </motion.p>
+                  </p>
                 </div>
 
-                <div className={`rounded-2xl p-4 ${stat.bg} ${stat.color} transition-transform group-hover:rotate-6`}>
+                <div className={`rounded-2xl p-4 ${stat.bg} ${stat.color}`}>
                   <Icon className="h-6 w-6" />
                 </div>
               </div>
@@ -398,15 +385,16 @@ export default function AdminListingsPage() {
       </div>
 
       {/* STATUS BREAKDOWN */}
-      <section className="rounded-2xl border border-[#E4EEF1] bg-white p-5 shadow-sm sm:p-6">
+      <section className="rounded-2xl border border-[#E1EDF0] bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-bold text-[#002F39]">Marketplace overview</h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <h2 className="font-bold text-[#00252D]">Marketplace overview</h2>
+            <p className="mt-1 text-xs text-[#82949A]">
               Listing status distribution on the current page
             </p>
           </div>
-          <span className="rounded-full bg-[#EAF9FC] px-3 py-1 text-xs font-bold text-[#087F98]">
+
+          <span className="rounded-full border border-[#CDEEF3] bg-[#EAF9FC] px-3 py-1 text-xs font-bold text-[#087F98]">
             {items.length} records
           </span>
         </div>
@@ -419,7 +407,7 @@ export default function AdminListingsPage() {
               animate={{
                 width: `${(row.count / Math.max(items.length, 1)) * 100}%`,
               }}
-              transition={{ duration: 0.7, delay: index * 0.08 }}
+              transition={{ duration: 0.65, delay: index * 0.06 }}
               className={`${STATUS_THEME[row.key].seg} first:rounded-l-full last:rounded-r-full`}
             />
           ))}
@@ -434,7 +422,7 @@ export default function AdminListingsPage() {
             breakdown.map((row) => (
               <div key={row.key} className="flex items-center gap-2">
                 <span className={`h-2.5 w-2.5 rounded-full ${STATUS_THEME[row.key].dot}`} />
-                <span className="text-sm text-slate-500">
+                <span className="text-sm text-[#71868D]">
                   {STATUS_THEME[row.key].label}
                 </span>
                 <span className={`text-sm font-black ${STATUS_THEME[row.key].text}`}>
@@ -447,14 +435,15 @@ export default function AdminListingsPage() {
       </section>
 
       {/* FILTER PANEL */}
-      <section className="space-y-5 rounded-2xl border border-[#E4EEF1] bg-white p-5 shadow-sm sm:p-6">
+      <section className="space-y-5 rounded-2xl border border-[#E1EDF0] bg-white p-5 shadow-sm sm:p-6">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-[#E5F8FC] p-2.5 text-[#0786A0]">
+          <div className="rounded-xl bg-[#E4F8FB] p-2.5 text-[#0786A0]">
             <SlidersHorizontal className="h-5 w-5" />
           </div>
+
           <div>
-            <h2 className="font-bold text-[#002F39]">Find listings</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="font-bold text-[#00252D]">Find listings</h2>
+            <p className="text-xs text-[#82949A]">
               Search and customize your moderation view
             </p>
           </div>
@@ -462,7 +451,7 @@ export default function AdminListingsPage() {
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#8DA2A9]" />
             <Input
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
@@ -470,13 +459,13 @@ export default function AdminListingsPage() {
                 if (event.key === "Enter") applyFilters();
               }}
               placeholder="Search products, titles, descriptions..."
-              className="h-12 rounded-xl border-[#DCE9ED] bg-[#FAFCFD] pl-11 focus-visible:border-[#48CAE4] focus-visible:ring-[#48CAE4]/20"
+              className="h-12 rounded-xl border-[#DCE9ED] bg-[#FAFCFD] pl-11 text-[#24434C] placeholder:text-[#98AAB0] focus-visible:border-[#48CAE4] focus-visible:ring-[#48CAE4]/20"
             />
           </div>
 
           <Button
             onClick={applyFilters}
-            className="h-12 rounded-xl bg-gradient-to-r from-[#007F99] to-[#48CAE4] px-7 font-bold text-white shadow-lg shadow-cyan-500/20 transition-all hover:scale-[1.02] hover:shadow-cyan-500/30"
+            className="h-12 rounded-xl bg-gradient-to-r from-[#0096B7] to-[#48CAE4] px-7 font-bold text-[#00313B] shadow-sm transition-all hover:brightness-105"
           >
             <Search className="mr-2 h-4 w-4" />
             Search
@@ -485,7 +474,7 @@ export default function AdminListingsPage() {
 
         {/* STATUS FILTERS */}
         <div>
-          <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+          <p className="mb-3 text-xs font-bold uppercase tracking-wider text-[#82949A]">
             Filter by status
           </p>
 
@@ -503,10 +492,10 @@ export default function AdminListingsPage() {
                     setStatus(option.value);
                     setPage(1);
                   }}
-                  className={`rounded-full border px-4 py-2 text-xs font-bold transition-all duration-200 ${
+                  className={`rounded-full border px-4 py-2 text-xs font-bold transition-all ${
                     selected
-                      ? "border-[#002F39] bg-[#002F39] text-white shadow-md shadow-[#002F39]/15"
-                      : "border-[#DCE9ED] bg-white text-slate-600 hover:border-[#48CAE4] hover:bg-[#EAF9FC] hover:text-[#087F98]"
+                      ? "border-[#0096B7] bg-[#0096B7] text-white shadow-sm"
+                      : "border-[#DCE9ED] bg-white text-[#526C75] hover:border-[#48CAE4] hover:bg-[#EAF9FC] hover:text-[#087F98]"
                   }`}
                 >
                   {theme ? (
@@ -522,7 +511,7 @@ export default function AdminListingsPage() {
         {/* SELECT FILTERS */}
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="space-y-2">
-            <span className="text-xs font-bold text-slate-600">Category</span>
+            <span className="text-xs font-bold text-[#526C75]">Category</span>
             <select
               value={categoryId}
               onChange={(event) => {
@@ -541,7 +530,7 @@ export default function AdminListingsPage() {
           </label>
 
           <label className="space-y-2">
-            <span className="text-xs font-bold text-slate-600">Sort listings</span>
+            <span className="text-xs font-bold text-[#526C75]">Sort listings</span>
             <select
               value={sort}
               onChange={(event) => {
@@ -558,7 +547,7 @@ export default function AdminListingsPage() {
           </label>
 
           <label className="space-y-2">
-            <span className="text-xs font-bold text-slate-600">Featured status</span>
+            <span className="text-xs font-bold text-[#526C75]">Featured status</span>
             <select
               value={featured}
               onChange={(event) => {
@@ -579,10 +568,10 @@ export default function AdminListingsPage() {
       <section>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-black text-[#002F39]">
+            <h2 className="text-xl font-black text-[#00252D]">
               Marketplace listings
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#82949A]">
               Review and manage marketplace products
             </p>
           </div>
@@ -597,7 +586,7 @@ export default function AdminListingsPage() {
             {Array.from({ length: 5 }).map((_, index) => (
               <div
                 key={index}
-                className="h-36 animate-pulse rounded-2xl border border-[#E4EEF1] bg-gradient-to-r from-[#F0F7F9] via-white to-[#F0F7F9]"
+                className="h-36 animate-pulse rounded-2xl border border-[#E1EDF0] bg-white"
               />
             ))}
           </div>
@@ -605,15 +594,17 @@ export default function AdminListingsPage() {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-3xl border-2 border-dashed border-[#DCE9ED] bg-white px-5 py-16 text-center"
+            className="rounded-3xl border-2 border-dashed border-[#CDE8ED] bg-white px-5 py-16 text-center"
           >
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EAF9FC] text-[#0786A0]">
               <Package className="h-8 w-8" />
             </div>
-            <h3 className="text-lg font-bold text-[#002F39]">
+
+            <h3 className="text-lg font-bold text-[#00252D]">
               No listings found
             </h3>
-            <p className="mt-2 text-sm text-slate-500">
+
+            <p className="mt-2 text-sm text-[#82949A]">
               Try changing your search or filters.
             </p>
           </motion.div>
@@ -633,10 +624,10 @@ export default function AdminListingsPage() {
                     animate="visible"
                     exit="exit"
                     layout={!reduce}
-                    whileHover={reduce ? undefined : { y: -3 }}
-                    className="group relative overflow-hidden rounded-2xl border border-[#E2ECEF] bg-white shadow-sm transition-all duration-300 hover:border-[#9ADDE9] hover:shadow-xl hover:shadow-[#007F99]/[0.07]"
+                    whileHover={reduce ? undefined : { y: -2 }}
+                    className="group relative overflow-hidden rounded-2xl border border-[#E1EDF0] bg-white shadow-sm transition-all hover:border-[#A9DFE8] hover:shadow-md"
                   >
-                    <div className={`absolute inset-y-0 left-0 w-1.5 ${theme.rail}`} />
+                    <div className={`absolute inset-y-0 left-0 w-1 ${theme.rail}`} />
 
                     <div className="p-5 pl-7 sm:p-6 sm:pl-8">
                       <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
@@ -644,36 +635,25 @@ export default function AdminListingsPage() {
                         {/* LISTING DETAILS */}
                         <div className="min-w-0 flex-1">
                           <div className="mb-3 flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-black tracking-widest text-slate-300">
+                            <span className="text-xs font-black tracking-widest text-[#A0B2B8]">
                               #{rowNumber(index)}
                             </span>
 
                             <AdminStatusPill value={listing.status} />
 
                             {listing.isFeatured && (
-                              <motion.span
-                                animate={
-                                  reduce
-                                    ? undefined
-                                    : { scale: [1, 1.05, 1] }
-                                }
-                                transition={{
-                                  duration: 2,
-                                  repeat: Infinity,
-                                }}
-                                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-100 px-2.5 py-1 text-[10px] font-black tracking-wider text-amber-700"
-                              >
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-black tracking-wider text-amber-700">
                                 <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
                                 FEATURED
-                              </motion.span>
+                              </span>
                             )}
                           </div>
 
-                          <h3 className="break-words text-lg font-extrabold text-[#002F39] transition-colors group-hover:text-[#0786A0] sm:text-xl">
+                          <h3 className="break-words text-lg font-extrabold text-[#00252D] transition-colors group-hover:text-[#0786A0] sm:text-xl">
                             {listing.title}
                           </h3>
 
-                          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
+                          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#71868D]">
                             <span className="inline-flex items-center gap-1.5">
                               <MapPin className="h-3.5 w-3.5 text-[#0096C7]" />
                               {listing.location || "No location"}
@@ -690,9 +670,8 @@ export default function AdminListingsPage() {
 
                             <span>
                               by{" "}
-                              <span className="font-semibold text-slate-700">
-                                {listing.sellerName ||
-                                  listing.sellerId.slice(0, 8)}
+                              <span className="font-semibold text-[#405C65]">
+                                {listing.sellerName || listing.sellerId.slice(0, 8)}
                               </span>
                             </span>
 
@@ -700,10 +679,10 @@ export default function AdminListingsPage() {
                           </div>
                         </div>
 
-                        {/* PRICE + ACTIONS */}
-                        <div className="flex flex-col gap-4 border-t border-dashed border-[#E2ECEF] pt-4 xl:min-w-[310px] xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
+                        {/* PRICE AND ACTIONS */}
+                        <div className="flex flex-col gap-4 border-t border-dashed border-[#E1EDF0] pt-4 xl:min-w-[310px] xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
                           <div className="flex items-center justify-between gap-4 xl:justify-end">
-                            <span className="text-xs font-semibold text-slate-400 xl:hidden">
+                            <span className="text-xs font-semibold text-[#82949A] xl:hidden">
                               LISTING PRICE
                             </span>
 
@@ -717,7 +696,7 @@ export default function AdminListingsPage() {
                               <>
                                 <Button
                                   size="sm"
-                                  className="h-9 rounded-full bg-emerald-600 px-4 text-white shadow-sm shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700"
+                                  className="h-9 rounded-full bg-emerald-600 px-4 text-white hover:bg-emerald-700"
                                   onClick={() =>
                                     void review(listing._id, "approved")
                                   }
@@ -729,7 +708,7 @@ export default function AdminListingsPage() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="h-9 rounded-full border-amber-200 bg-amber-50 px-4 text-amber-700 transition-all hover:scale-105 hover:bg-amber-100"
+                                  className="h-9 rounded-full border-amber-200 bg-amber-50 px-4 text-amber-700 hover:bg-amber-100"
                                   onClick={() =>
                                     void review(listing._id, "rejected")
                                   }
@@ -743,7 +722,7 @@ export default function AdminListingsPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className={`h-9 rounded-full px-4 transition-all hover:scale-105 ${
+                              className={`h-9 rounded-full px-4 ${
                                 listing.isFeatured
                                   ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
                                   : "border-[#DCE9ED] bg-white text-[#24434C] hover:border-[#48CAE4] hover:bg-[#EAF9FC]"
@@ -763,7 +742,7 @@ export default function AdminListingsPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-9 rounded-full border-red-200 bg-red-50 px-4 text-red-600 transition-all hover:scale-105 hover:bg-red-100"
+                              className="h-9 rounded-full border-red-200 bg-red-50 px-4 text-red-600 hover:bg-red-100"
                               onClick={() => void remove(listing)}
                             >
                               <Trash2 className="mr-1.5 h-3.5 w-3.5" />
@@ -782,12 +761,12 @@ export default function AdminListingsPage() {
       </section>
 
       {/* PAGINATION */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-[#E4EEF1] bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[#E1EDF0] bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
-          <p className="font-bold text-[#002F39]">
+          <p className="font-bold text-[#00252D]">
             {meta.total} listing{meta.total === 1 ? "" : "s"}
           </p>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-[#82949A]">
             Page {meta.page} of {meta.totalPages}
           </p>
         </div>
@@ -796,7 +775,7 @@ export default function AdminListingsPage() {
           <Button
             size="sm"
             variant="outline"
-            className="h-10 rounded-xl border-[#DCE9ED] px-4 hover:border-[#48CAE4] hover:bg-[#EAF9FC]"
+            className="h-10 rounded-xl border-[#DCE9ED] px-4 text-[#24434C] hover:border-[#48CAE4] hover:bg-[#EAF9FC]"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
@@ -811,7 +790,7 @@ export default function AdminListingsPage() {
           <Button
             size="sm"
             variant="outline"
-            className="h-10 rounded-xl border-[#DCE9ED] px-4 hover:border-[#48CAE4] hover:bg-[#EAF9FC]"
+            className="h-10 rounded-xl border-[#DCE9ED] px-4 text-[#24434C] hover:border-[#48CAE4] hover:bg-[#EAF9FC]"
             disabled={page >= meta.totalPages}
             onClick={() => setPage((p) => p + 1)}
           >

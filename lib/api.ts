@@ -25,6 +25,22 @@ async function requestAuthToken(): Promise<TokenResult> {
         status: res.status,
       });
 
+      if (res.status === 403) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: unknown;
+          error?: { message?: unknown };
+        } | null;
+        const message = String(
+          body?.message ?? body?.error?.message ?? "",
+        ).toLowerCase();
+        if (message.includes("blocked") || message.includes("banned")) {
+          return {
+            token: null,
+            error: "Your account has been blocked. Please contact support.",
+          };
+        }
+      }
+
       return {
         token: null,
         error: "Unable to retrieve an authentication token.",

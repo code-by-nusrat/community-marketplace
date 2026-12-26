@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { motion, AnimatePresence, animate, useReducedMotion } from "framer-motion";
-import { Eye, Search, ShieldCheck, ShoppingBag, UserRound, UserX, Users, Loader2, type LucideIcon } from "lucide-react";
+import { Clock3, Eye, Loader2, Search, ShieldCheck, ShoppingBag, UserRound, UserX, Users, type LucideIcon } from "lucide-react";
 
 import {
   AdminDetailGrid,
@@ -292,16 +292,31 @@ function userImage(user: AdminUser) {
   return typeof image === "string" ? image.trim() : "";
 }
 
+function isSuspended(user: AdminUser) {
+  const until = user.suspendedUntil ? Date.parse(user.suspendedUntil) : Number.NaN;
+  return Number.isFinite(until) && until > Date.now();
+}
+
+const ROLE_FILTERS = [
+  { value: "", label: "All roles" },
+  { value: "user", label: "Users" },
+  { value: "seller", label: "Sellers" },
+  
+] as const;
+
 export default function AdminUsersPage() {
   const [items, setItems] = useState<AdminUser[]>([]);
   const [searchInput, setSearchInput] = useState("");
-  const [query, setQuery] = useState({ search: "", page: 1 });
+  const [query, setQuery] = useState({ search: "", role: "", page: 1 });
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [details, setDetails] = useState<AdminUserDetails | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [pending, setPending] = useState<{ type: "ban" | "promote"; user: AdminUser } | null>(null);
+  const [pending, setPending] = useState<{
+    type: "ban" | "promote" | "suspend" | "unsuspend";
+    user: AdminUser;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(
@@ -310,7 +325,12 @@ export default function AdminUsersPage() {
         queueMicrotask(async () => {
           // skeletons only on the first load; later changes update in place
           try {
-            const data = await adminApi.users({ role: "user", search: query.search || undefined, page: String(query.page), limit: "20" });
+            const data = await adminApi.users({
+              role: query.role || undefined,
+              search: query.search || undefined,
+              page: String(query.page),
+              limit: "20",
+            });
             // the last user on a page may have just been promoted
             if (data.users.length === 0 && query.page > 1) {
               setQuery((current) => ({ ...current, page: current.page - 1 }));
@@ -357,19 +377,27 @@ export default function AdminUsersPage() {
     }
   };
 
-  const search = () => setQuery({ search: searchInput.trim(), page: 1 });
+  const search = () =>
+    setQuery((current) => ({ ...current, search: searchInput.trim(), page: 1 }));
 
   const confirmPending = async () => {
     if (!pending || busy) return;
     const { type, user } = pending;
     setBusy(true);
-    if (type === "promote") {
-      await update(user.id, { role: "seller", sellerStatus: "approved" }, "User promoted to seller.");
-    } else {
-      await update(user.id, { isBanned: !user.isBanned }, user.isBanned ? "User unbanned." : "User banned.");
+    try {
+      if (type === "promote") {
+        await update(user.id, { role: "seller", sellerStatus: "approved" }, "User promoted to seller.");
+      } else if (type === "suspend") {
+        await update(user.id, { suspendForDays: 15 }, "Account suspended for 15 days.");
+      } else if (type === "unsuspend") {
+        await update(user.id, { suspendedUntil: null }, "Account suspension removed.");
+      } else {
+        await update(user.id, { isBanned: !user.isBanned }, user.isBanned ? "Account unbanned." : "Account blocked.");
+      }
+    } finally {
+      setBusy(false);
+      setPending(null);
     }
-    setBusy(false);
-    setPending(null);
   };
 
   const dialog = !pending
@@ -382,31 +410,47 @@ export default function AdminUsersPage() {
           Icon: ShieldCheck,
           tone: "good" as const,
         }
-      : pending.user.isBanned
+      : pending.type === "suspend"
         ? {
-            title: "Unban this user?",
-            message: "Their account will be marked as active again.",
-            action: "Unban user",
-            Icon: ShieldCheck,
-            tone: "info" as const,
+            title: "Suspend for 15 days?",
+            message: "They can still sign in and view their dashboard, but buying, selling, listings, orders, messages, and reviews will be restricted for 15 days. Access resumes automatically.",
+            action: "Suspend 15 days",
+            Icon: Clock3,
+            tone: "warn" as const,
           }
-        : {
-            title: "Ban this user?",
-            message: "Their account will be marked as banned. You can unban them at any time.",
-            action: "Ban user",
-            Icon: UserX,
-            tone: "danger" as const,
-          };
+        : pending.type === "unsuspend"
+          ? {
+              title: "Remove suspension?",
+              message: "Their marketplace activities will be available again immediately.",
+              action: "Unsuspend",
+              Icon: ShieldCheck,
+              tone: "info" as const,
+            }
+          : pending.user.isBanned
+            ? {
+                title: "Unblock this account?",
+                message: "Their account will be marked as active again.",
+                action: "Unblock account",
+                Icon: ShieldCheck,
+                tone: "info" as const,
+              }
+            : {
+                title: "Block this account?",
+                message: "They will be signed out and unable to sign in. You can unblock them at any time.",
+                action: "Block account",
+                Icon: UserX,
+                tone: "danger" as const,
+              };
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <AdminHero eyebrow="ADMIN · PEOPLE" title="Meet your" accent="users" text="Search user accounts, view their orders, ban or unban them, and promote them to seller." icons={[Users, ShoppingBag, ShieldCheck]}>
+      <AdminHero eyebrow="ADMIN · PEOPLE" title="Meet your" accent="users" text="Search all accounts, view their orders, block or suspend them for 15 days, and promote them to seller." icons={[Users, ShoppingBag, ShieldCheck]}>
         <div className="max-w-xs">
-          <StatTile label={query.search ? "Matching users" : "Total users"} value={total} loading={loading} icon={UserRound} tone="cyan" />
+          <StatTile label={query.search ? "Matching accounts" : "Total accounts"} value={total} loading={loading} icon={UserRound} tone="cyan" />
         </div>
       </AdminHero>
 
-      {/* search */}
+      {/* search + role filter */}
       <div className="rounded-3xl border border-[#E0E9EC] bg-white p-4 shadow-sm md:p-5">
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative min-w-[240px] flex-1">
@@ -422,6 +466,25 @@ export default function AdminUsersPage() {
               className="h-11 rounded-xl border-[#D7E6EB] bg-[#FAFCFD] pl-10 focus-visible:border-[#48CAE4] focus-visible:ring-[#48CAE4]/40"
             />
           </label>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by role">
+            {ROLE_FILTERS.map((filter) => (
+              <Button
+                key={filter.label}
+                size="sm"
+                variant={query.role === filter.value ? "default" : "outline"}
+                className={`h-10 rounded-xl text-xs font-bold ${
+                  query.role === filter.value
+                    ? "bg-[#002F39] text-white hover:bg-[#004653]"
+                    : "border-[#D7E6EB] bg-[#FAFCFD] text-slate-600 hover:bg-[#EEF8FB]"
+                }`}
+                onClick={() =>
+                  setQuery((current) => ({ ...current, role: filter.value, page: 1 }))
+                }
+              >
+                {filter.label}
+              </Button>
+            ))}
+          </div>
           <Button
             className={`h-11 px-6 ${primaryButton}`}
             onClick={search}
@@ -443,7 +506,21 @@ export default function AdminUsersPage() {
             items={[
               { label: "Email", value: details.user.email },
               { label: "Seller status", value: <AdminStatusPill value={details.user.sellerStatus} /> },
-              { label: "Access", value: details.user.isBanned ? <AdminStatusPill value="banned" /> : "Active" },
+              {
+                label: "Access",
+                value: details.user.isBanned ? (
+                  <AdminStatusPill value="banned" />
+                ) : isSuspended(details.user) ? (
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    <AdminStatusPill value="suspended" />
+                    <span className="text-xs text-slate-500">
+                      until {formatDate(details.user.suspendedUntil!)}
+                    </span>
+                  </span>
+                ) : (
+                  "Active"
+                ),
+              },
               { label: "Phone", value: details.user.phone },
               { label: "Address", value: details.user.address },
               { label: "Total spent", value: formatMoney(details.user.totalSpent ?? 0) },
@@ -510,8 +587,10 @@ export default function AdminUsersPage() {
             <p className="mt-1 text-xs text-slate-500">Try a different name or email.</p>
           </div>
         ) : (
-          items.map((user, index) => {
-            return (
+         items
+  .filter((user) => user.role !== "admin")
+  .map((user, index) => {
+    return (
               <motion.article
                 key={user.id}
                 initial={{ opacity: 0, x: -28 }}
@@ -519,7 +598,11 @@ export default function AdminUsersPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.35, delay: Math.min(index, 10) * 0.05 }}
                 className={`flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl border bg-white p-4 shadow-sm transition hover:shadow-lg md:p-5 ${
-                  user.isBanned ? "border-red-200 bg-red-50/40" : "border-[#E0E9EC] hover:border-[#B9E8F0]"
+                  user.isBanned
+                    ? "border-red-200 bg-red-50/40"
+                    : isSuspended(user)
+                      ? "border-amber-200 bg-amber-50/40"
+                      : "border-[#E0E9EC] hover:border-[#B9E8F0]"
                 }`}
               >
                 {/* identity */}
@@ -538,12 +621,20 @@ export default function AdminUsersPage() {
                     <p className="truncate font-bold text-[#00252D]">{user.name || "Unnamed"}</p>
                     <p className="truncate text-xs text-slate-500">{user.email}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold capitalize text-sky-800">
                         <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                        User
+                        {user.role || "user"}
                       </span>
                       {user.sellerStatus && user.sellerStatus !== "none" ? <AdminStatusPill value={user.sellerStatus} /> : null}
                       {user.isBanned ? <AdminStatusPill value="banned" /> : null}
+                      {isSuspended(user) ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <AdminStatusPill value="suspended" />
+                          <span className="text-[11px] font-semibold text-amber-700">
+                            until {formatDate(user.suspendedUntil!)}
+                          </span>
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -563,13 +654,30 @@ export default function AdminUsersPage() {
 
                 {/* actions */}
                 <div className="flex flex-wrap items-center gap-2">
+                  {user.role !== "seller" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9 rounded-xl border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                      onClick={() => setPending({ type: "promote", user })}
+                    >
+                      <ShieldCheck className="mr-1 h-3.5 w-3.5" />Promote to seller
+                    </Button>
+                  ) : null}
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-9 rounded-xl border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                    onClick={() => setPending({ type: "promote", user })}
+                    className={`h-9 rounded-xl ${
+                      isSuspended(user)
+                        ? "border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"
+                        : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                    }`}
+                    onClick={() =>
+                      setPending({ type: isSuspended(user) ? "unsuspend" : "suspend", user })
+                    }
                   >
-                    <ShieldCheck className="mr-1 h-3.5 w-3.5" />Promote to seller
+                    <Clock3 className="mr-1 h-3.5 w-3.5" />
+                    {isSuspended(user) ? "Unsuspend" : "Suspend 15 days"}
                   </Button>
                   <Button
                     size="sm"
@@ -581,7 +689,7 @@ export default function AdminUsersPage() {
                     }`}
                     onClick={() => setPending({ type: "ban", user })}
                   >
-                    <UserX className="mr-1 h-3.5 w-3.5" />{user.isBanned ? "Unban" : "Ban"}
+                    <UserX className="mr-1 h-3.5 w-3.5" />{user.isBanned ? "Unblock" : "Block"}
                   </Button>
                   <Button
                     size="sm"

@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/sidebar"
 import { DashboardSidebar } from "../components/DashboardSidebar"
 import { Navbar } from "@/components/site/Navbar"
+import { SuspensionDialog } from "@/components/dashboard/suspension-dialog"
 
 /*
  * The navbar is 81px tall from tablet size up, so the sidebar and the
@@ -20,6 +21,7 @@ export default function DashboardLayout({
 }) {
   return (
     <div>
+      <SuspensionDialog />
       <Navbar />
 
       <SidebarProvider className="min-h-[calc(100svh-81px)]">
