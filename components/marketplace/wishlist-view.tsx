@@ -51,7 +51,7 @@ const accents = [
   },
 ];
 
-const GUEST_WISHLIST_KEY = "wishlist";
+const GUEST_WISHLIST_KEY = "wishlist:guest";
 
 function getGuestWishlist(): string[] {
   try {
