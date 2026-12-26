@@ -284,11 +284,9 @@ export default function MySalesPage() {
                       <Truck className="mr-1 h-4 w-4" /> Mark shipped
                     </Button>
                   )}
-                  {order.status === "shipped" && (
-                    <Button size="sm" disabled={busyId === order._id} onClick={() => void updateOrder(order, "delivered")} className="h-9 rounded-xl bg-linear-to-r from-emerald-600 to-teal-400 text-white hover:brightness-110">
-                      <CheckCircle2 className="mr-1 h-4 w-4" /> Mark delivered
-                    </Button>
-                  )}
+                  
+
+                  
                 </div>
                 <Route order={order} />
               </motion.li>
